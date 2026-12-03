@@ -90,6 +90,36 @@ async function findUser(email) {
     return null;
 }
 
+async function loadServices() {
+    const snap = await db.collection('services').get();
+    return snap.docs
+        .map(d => ({ name: d.data().name, time: parseInt(d.data().time) || 0 }))
+        .filter(s => s.name && s.time > 0);
+}
+
+const shuffle = arr => arr
+    .map(v => [Math.random(), v])
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v);
+
+function pickServices(services, duration) {
+    const exact = shuffle(services.filter(s => s.time === duration));
+    if (exact.length) return [exact[0]];
+
+    const search = (remaining, pool) => {
+        for (let i = 0; i < pool.length; i++) {
+            const s = pool[i];
+            if (s.time === remaining) return [s];
+            if (s.time < remaining) {
+                const rest = search(remaining - s.time, pool.slice(i + 1));
+                if (rest) return [s, ...rest];
+            }
+        }
+        return null;
+    };
+    return search(duration, shuffle(services));
+}
+
 async function main() {
     const token = await login();
     console.log('BWNET bejelentkezés rendben.');
@@ -103,6 +133,9 @@ async function main() {
     const bookings = (await fetchBookings(token, from, to)).filter(b => localDate(new Date(b.startAt)) >= today);
     console.log(`${bookings.length} BWNET foglalás (${today} – ${lastDate}).`);
 
+    const services = await loadServices();
+    const existingServices = new Map((await db.collection('bookings').where('source', '==', 'bwnet').get())
+        .docs.map(d => [d.id, d.data()]));
     const emailCache = new Map();
     const seen = new Set();
     let matched = 0;
@@ -123,17 +156,30 @@ async function main() {
         const startAt = new Date(b.startAt);
         const endAt = new Date(b.endAt);
         const occupied = { location: LOCATION, date: localDate(startAt), start: localTime(startAt), end: localTime(endAt) };
-        const services = b.serviceName?.hu || b.serviceName?.en || '';
+        const duration = b.durationMinutes ?? Math.round((endAt - startAt) / 60000);
+        const previous = existingServices.get(id);
+        let servicesStr;
+        if (previous?.duration === duration && previous.services) {
+            servicesStr = previous.services;
+        } else {
+            const picked = pickServices(services, duration);
+            if (picked) {
+                servicesStr = picked.map(s => s.name).join(', ');
+            } else {
+                servicesStr = b.serviceName?.hu || b.serviceName?.en || '';
+                console.warn(`Nincs ${duration} perces szolgáltatás-kombináció, BWNET név marad: ${id}`);
+            }
+        }
         const booking = {
             ...occupied,
-            duration: b.durationMinutes ?? Math.round((endAt - startAt) / 60000),
+            duration,
             clientUid: user?.id ?? '',
             clientName: user?.name ?? 'BWNET vendég',
             clientEmail: user?.email ?? email,
             clientPhone: user?.phone ?? '',
             clientInsta: user?.insta ?? '',
-            clientNote: `${services} | BWNET foglalás`,
-            services,
+            clientNote: `${servicesStr} | BWNET foglalás`,
+            services: servicesStr,
             source: 'bwnet',
             bwnetId: b.id,
             bwnetStatus: b.status,
@@ -157,17 +203,16 @@ async function main() {
         await batch.commit();
     }
 
-    const existing = await db.collection('bookings').where('source', '==', 'bwnet').get();
     let removed = 0;
-    for (const doc of existing.docs) {
-        const { date } = doc.data();
-        if (seen.has(doc.id) || date < today || date > lastDate) continue;
+    for (const [docId, data] of existingServices) {
+        const { date } = data;
+        if (seen.has(docId) || date < today || date > lastDate) continue;
         removed++;
-        console.log(`Lemondott/áthelyezett BWNET foglalás törlése: ${doc.id}`);
+        console.log(`Lemondott/áthelyezett BWNET foglalás törlése: ${docId}`);
         if (dryRun) continue;
         const batch = db.batch();
-        batch.delete(doc.ref);
-        batch.delete(db.collection('occupiedTimes').doc(doc.id));
+        batch.delete(db.collection('bookings').doc(docId));
+        batch.delete(db.collection('occupiedTimes').doc(docId));
         await batch.commit();
     }
 
