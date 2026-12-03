@@ -1,0 +1,35 @@
+name: BWNET foglalások szinkronizálása
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Csak teszt (nem ír az adatbázisba)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: bwnet-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: scripts/bwnet-sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run sync
+        env:
+          BWNET_EMAIL: ${{ secrets.BWNET_EMAIL }}
+          BWNET_PASSWORD: ${{ secrets.BWNET_PASSWORD }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
