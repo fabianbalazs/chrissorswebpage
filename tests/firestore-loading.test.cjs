@@ -240,3 +240,22 @@ test('confirmation renders both locations and moves focus to the success heading
     app.showBookingSuccess({ ...saved, location: 'Fehérgyarmat' });
     assert.equal(element('booking-success-location').textContent, 'Fehérgyarmat');
 });
+
+test('confirmation offers Google Calendar and .ics with a one-day reminder', async () => {
+    const { app, element } = await setup();
+    app.hideAllViews = () => {};
+    element('booking-success-title').focus = () => {};
+    const saved = { date: '2026-12-15', start: '10:00', end: '11:00', location: 'Debrecen', services: 'Régen voltam/Sok a hajam' };
+    app.showBookingSuccess(saved);
+    const google = new URL(element('booking-calendar-google').href);
+    assert.equal(google.hostname, 'calendar.google.com');
+    assert.equal(google.searchParams.get('dates'), '20261215T100000/20261215T110000');
+    assert.equal(google.searchParams.get('ctz'), 'Europe/Budapest');
+    assert.equal(google.searchParams.get('text'), 'Chrissors – Régen voltam/Sok a hajam');
+    assert.match(google.searchParams.get('location'), /Mester utca 31\./);
+    const ics = app.bookingIcs(saved);
+    assert.match(ics, /DTSTART;TZID=Europe\/Budapest:20261215T100000/);
+    assert.match(ics, /DTEND;TZID=Europe\/Budapest:20261215T110000/);
+    assert.match(ics, /TRIGGER:-P1D/);
+    assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 1);
+});
