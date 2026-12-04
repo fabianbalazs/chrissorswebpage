@@ -860,10 +860,70 @@ const app = {
         document.getElementById('booking-success-location').textContent = booking.location === 'Debrecen'
             ? 'Debrecen · The Salon · Mester utca 31.'
             : booking.location;
+        this.lastBooking = booking;
+        document.getElementById('booking-calendar-google').href = this.googleCalendarUrl(booking);
         this.hideAllViews();
         document.getElementById('view-booking-success').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'instant' });
         document.getElementById('booking-success-title').focus({ preventScroll: true });
+    },
+    calendarEvent: function(booking) {
+        const stamp = time => `${booking.date.replace(/-/g, '')}T${time.replace(':', '')}00`;
+        const services = booking.services || '';
+        return {
+            title: services ? `Chrissors – ${services}` : 'Chrissors időpont',
+            start: stamp(booking.start),
+            end: stamp(booking.end),
+            location: booking.location === 'Debrecen' ? 'The Salon, Debrecen, Mester utca 31.' : booking.location,
+            details: `${services ? `Szolgáltatás: ${services}\n` : ''}Foglalásod kezelése: https://chrissors.hu`
+        };
+    },
+    googleCalendarUrl: function(booking) {
+        const e = this.calendarEvent(booking);
+        const params = {
+            action: 'TEMPLATE',
+            text: e.title,
+            dates: `${e.start}/${e.end}`,
+            ctz: 'Europe/Budapest',
+            location: e.location,
+            details: e.details
+        };
+        return 'https://calendar.google.com/calendar/render?' + Object.keys(params)
+            .map(k => `${k}=${encodeURIComponent(params[k])}`).join('&');
+    },
+    bookingIcs: function(booking) {
+        const e = this.calendarEvent(booking);
+        const esc = s => s.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+        const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+        return [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Chrissors//Foglalas//HU',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            `UID:${e.start}-${booking.location}@chrissors.hu`.replace(/\s+/g, ''),
+            `DTSTAMP:${now}`,
+            `DTSTART;TZID=Europe/Budapest:${e.start}`,
+            `DTEND;TZID=Europe/Budapest:${e.end}`,
+            `SUMMARY:${esc(e.title)}`,
+            `LOCATION:${esc(e.location)}`,
+            `DESCRIPTION:${esc(e.details)}`,
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            'DESCRIPTION:Holnap időpontod van a Chrissorsnál',
+            'TRIGGER:-P1D',
+            'END:VALARM',
+            'END:VEVENT',
+            'END:VCALENDAR'
+        ].join('\r\n');
+    },
+    downloadBookingIcs: function() {
+        if (!this.lastBooking) return;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([this.bookingIcs(this.lastBooking)], { type: 'text/calendar;charset=utf-8' }));
+        link.download = 'chrissors-idopont.ics';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     },
     showRegister: function() { this.hideAllViews(); window.scrollTo({ top: 0, behavior: 'smooth' });document.getElementById('view-register').classList.remove('hidden'); },
     showUserLogin: function() { this.hideAllViews(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('view-user-login').classList.remove('hidden'); },
@@ -1631,7 +1691,7 @@ const app = {
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
             this.closeBookingModal();
-            this.showBookingSuccess(occupied);
+            this.showBookingSuccess({ ...occupied, services: servicesStr });
         }).catch(err => {
             console.error("Foglalási hiba:", err);
             this.showNotification(err.message === 'booking-overlap'
