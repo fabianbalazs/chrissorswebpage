@@ -18,6 +18,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
     defaults:
       run:
         working-directory: scripts/bwnet-sync
@@ -33,3 +36,9 @@ jobs:
           BWNET_PASSWORD: ${{ secrets.BWNET_PASSWORD }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
+      - name: Időzítés életben tartása (60 napos inaktivitás ellen)
+        if: always()
+        working-directory: .
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/bwnet-sync.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
