@@ -62,7 +62,6 @@ test('uses server time in Budapest and requires all server-confirmed calendar da
     const ready = listeners.find(item => item.id === '_ready');
     ready.next({ metadata: { fromCache: false }, exists: true, data: () => ({ ready: true }) });
     active('occupiedTimes').next(snapshot());
-    active('appointments').next(snapshot());
     assert.equal(app.bookingsLoaded, false);
     active('schedules').next(snapshot());
     assert.equal(app.bookingsLoaded, true);
@@ -111,20 +110,17 @@ test('public reviews are approved-only and existing pending reviews suppress rem
     assert.equal(app.checkingReviews, false);
 });
 
-test('missing composite index falls back safely and its listener is stopped on navigation', async () => {
+test('availability comes only from schedules, the old appointments collection is not read', async () => {
     const { app, listeners } = await setup();
-    listeners.find(item => item.name === 'appointments').error({ code: 'failed-precondition' });
-    const fallback = listeners.filter(item => item.name === 'appointments').at(-1);
-    assert.equal(fallback.filters.length, 1);
-    fallback.next(snapshot([
-        ['old', { date: '2020-01-01', time: '10:00', maxDuration: 30 }],
-        ['new', { date: '2026-12-01', time: '10:00', maxDuration: 30 }]
-    ]));
-    assert.equal(app.legacyFreeSlots.length, 1);
-    assert.equal(app.legacyFreeSlots[0].date, '2026-12-01');
+    assert.equal(listeners.some(item => item.name === 'appointments'), false);
+    app.currentLocation = 'Fehérgyarmat';
+    app.occupiedTimes = [{ date: '2026-12-18', location: 'Fehérgyarmat', start: '14:00', end: '14:30' }];
+    assert.deepEqual([...app.availableStartTimes('2026-12-18', 30)], []);
+    app.schedules = [{ date: '2026-12-18', location: 'Fehérgyarmat', start: '14:00', end: '15:30' }];
+    assert.deepEqual([...app.availableStartTimes('2026-12-18', 30)], ['14:30', '14:50', '15:00']);
     app.currentAdmin = 'Admin';
     app.startAdminData();
-    assert.equal(fallback.stopped, true);
+    assert.equal(listeners.filter(item => item.name === 'schedules').at(0).stopped, true);
 });
 
 test('double booking submission sends one request and restores the button after failure', async () => {

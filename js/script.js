@@ -285,7 +285,6 @@ const app = {
     myAppointmentsError: false,
     bookingsLoaded: false,
     occupiedTimes: [],
-    legacyFreeSlots: [],
     adminBookingsStatus: 'Foglalások betöltése…',
     users: [],
     reviews: [],
@@ -337,20 +336,7 @@ const app = {
     gridSlots: function(date, duration) {
         const sched = this.schedules.find(s => s.date === date && s.location === this.currentLocation);
         const dayBookings = this.occupiedTimes.filter(b => b.date === date && b.location === this.currentLocation);
-        if (!sched) {
-            const slots = new Map();
-            for (const slot of this.legacyFreeSlots) {
-                if (slot.date !== date || slot.location !== this.currentLocation) continue;
-                const start = this.toMin(slot.time);
-                const end = start + duration;
-                const free = duration <= slot.maxDuration && end <= 1440 &&
-                    new Date(`${date}T${slot.time}:00`).getTime() > this.currentTime().getTime() &&
-                    !dayBookings.some(b => start < this.toMin(b.end) && end > this.toMin(b.start));
-                if (free || !slots.has(slot.time)) slots.set(slot.time, free ? 'free' : 'busy');
-            }
-            return [...slots].sort(([a], [b]) => a.localeCompare(b))
-                .map(([time, state]) => ({ time, state }));
-        }
+        if (!sched) return [];
         const startMin = this.toMin(sched.start);
         const endMin = this.toMin(sched.end);
         const earliest = this.currentTime().getTime();
@@ -417,11 +403,10 @@ const app = {
 
 
         let occupiedTimesLoaded = false;
-        let legacySlotsLoaded = false;
         let schedulesLoaded = false;
         let occupiedTimesReady = false;
         const updateBookingAvailability = () => {
-            this.bookingsLoaded = occupiedTimesLoaded && occupiedTimesReady && legacySlotsLoaded && schedulesLoaded;
+            this.bookingsLoaded = occupiedTimesLoaded && occupiedTimesReady && schedulesLoaded;
             this.renderPublicSlots();
         };
         db.collection("occupiedTimes").doc('_ready')
@@ -455,46 +440,13 @@ const app = {
             if (this.calendarDataKey === key) return;
             this.stopCalendarData?.();
             this.calendarDataKey = key;
-            legacySlotsLoaded = false;
             schedulesLoaded = false;
-            this.legacyFreeSlots = [];
             this.schedules = [];
             updateBookingAvailability();
-            let legacyQuery = db.collection("appointments").where("booked", "==", false).where("date", ">=", from);
             let scheduleQuery = db.collection("schedules").where("date", ">=", from);
             if (until) {
-                legacyQuery = legacyQuery.where("date", "<", until);
                 scheduleQuery = scheduleQuery.where("date", "<", until);
             }
-            let stopLegacy = legacyQuery.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-                legacySlotsLoaded = !snapshot.metadata.fromCache;
-                this.legacyFreeSlots = snapshot.docs.map(doc => doc.data())
-                    .filter(slot => typeof slot.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) &&
-                        Number.isInteger(slot.maxDuration) && slot.maxDuration > 0);
-                updateBookingAvailability();
-                if (this.currentAdmin) this.renderAdminLists();
-            }, error => {
-                console.error("Firestore: régi szabad időpontok", error);
-                legacySlotsLoaded = false;
-                updateBookingAvailability();
-                // shortcut: hiányzó összetett indexnél teljes régi lista, az index elkészülte után elhagyható.
-                if (error.code === 'failed-precondition') {
-                    stopLegacy = db.collection("appointments").where("booked", "==", false)
-                        .onSnapshot({ includeMetadataChanges: true }, snapshot => {
-                            legacySlotsLoaded = !snapshot.metadata.fromCache;
-                            this.legacyFreeSlots = snapshot.docs.map(doc => doc.data()).filter(slot =>
-                                slot.date >= from && (!until || slot.date < until) &&
-                                typeof slot.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) &&
-                                Number.isInteger(slot.maxDuration) && slot.maxDuration > 0);
-                            updateBookingAvailability();
-                            if (this.currentAdmin) this.renderAdminLists();
-                        }, fallbackError => {
-                            console.error("Firestore: régi szabad időpontok", fallbackError);
-                            legacySlotsLoaded = false;
-                            updateBookingAvailability();
-                        });
-                }
-            });
             const stopSchedules = scheduleQuery.onSnapshot({ includeMetadataChanges: true }, snapshot => {
                 schedulesLoaded = !snapshot.metadata.fromCache;
                 this.schedules = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -505,7 +457,7 @@ const app = {
                 schedulesLoaded = false;
                 updateBookingAvailability();
             });
-            this.stopCalendarData = () => { stopLegacy(); stopSchedules(); };
+            this.stopCalendarData = () => stopSchedules();
         };
         this.startCalendarData();
 
@@ -1963,73 +1915,6 @@ const app = {
         }
     },
 
-    initializeOccupiedTimes: async function(button) {
-        if (!this.currentAdmin || !confirm('Átvezeted a régi foglalásokat és inicializálod a foglaltsági naptárt?')) return;
-        button.disabled = true;
-        try {
-            const bookingsRef = db.collection("bookings");
-            const occupiedTimes = db.collection("occupiedTimes");
-            const legacy = await db.collection("appointments").where("booked", "==", true)
-                .get({ source: "server" });
-            if (legacy.docs.some(doc => !doc.data().migratedBookingId)) {
-                await occupiedTimes.doc('_ready').set({ ready: false });
-            }
-            for (const appointment of legacy.docs) {
-                await db.runTransaction(async transaction => {
-                    const current = await transaction.get(appointment.ref);
-                    const data = current.data();
-                    if (!data?.booked || data.migratedBookingId) return;
-
-                    const { location, date, time: start, totalDuration: duration, clientUid } = data;
-                    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-                        typeof start !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start) ||
-                        !Number.isInteger(duration) || duration <= 0 ||
-                        this.toMin(start) + duration > 1440 ||
-                        typeof location !== 'string' || !location.trim() ||
-                        typeof clientUid !== 'string' || !clientUid.trim()) {
-                        throw new Error(`Ellenőrizendő régi foglalás: ${appointment.id}`);
-                    }
-                    const booking = bookingsRef.doc(appointment.id);
-                    if ((await transaction.get(booking)).exists) {
-                        throw new Error(`Már létező foglalásazonosító: ${booking.id}`);
-                    }
-                    const occupied = { location, date, start, end: this.toTime(this.toMin(start) + duration) };
-                    transaction.set(booking, {
-                        ...occupied, duration, clientUid,
-                        clientName: data.clientName ?? '',
-                        clientEmail: data.clientEmail ?? '',
-                        clientPhone: data.clientPhone ?? '',
-                        clientInsta: data.clientInsta ?? '',
-                        clientNote: data.clientNote ?? '',
-                        services: data.services ?? '',
-                        ...(data.createdAt != null && { createdAt: data.createdAt })
-                    });
-                    transaction.set(occupiedTimes.doc(booking.id), occupied);
-                    transaction.update(appointment.ref, { migratedBookingId: booking.id });
-                });
-            }
-            const bookings = await bookingsRef.get({ source: "server" });
-            for (const booking of bookings.docs) {
-                await db.runTransaction(async transaction => {
-                    const current = await transaction.get(booking.ref);
-                    if (!current.exists) return;
-                    const { location, date, start, end } = current.data();
-                    if (![location, date, start, end].every(value => typeof value === 'string' && value.length)) {
-                        throw new Error(`Hiányos foglalás: ${booking.id}`);
-                    }
-                    transaction.set(occupiedTimes.doc(booking.id), { location, date, start, end });
-                });
-            }
-            await occupiedTimes.doc('_ready').set({ ready: true });
-            this.showNotification('A foglaltsági naptár elkészült.', 'success');
-        } catch (error) {
-            console.error("Foglaltsági naptár inicializálási hiba:", error);
-            this.showNotification('A foglaltsági naptár inicializálása sikertelen.', 'error');
-        } finally {
-            button.disabled = false;
-        }
-    },
-
     deleteBooking: function(id) {
         if(confirm('Törlöd ezt a foglalást?')) {
             const batch = db.batch();
@@ -2050,50 +1935,25 @@ const app = {
         }
     },
 
-    deleteFreeSlot: async function(date, location, time) {
-        if (!confirm(`Törlöd ezt a szabad kezdést? ${location} · ${date} · ${time}`)) return;
-        try {
-            const slots = await db.collection('appointments')
-                .where('date', '==', date).where('location', '==', location)
-                .where('time', '==', time).where('booked', '==', false)
-                .get({ source: 'server' });
-            await db.runTransaction(async transaction => {
-                const current = await Promise.all(slots.docs.map(doc => transaction.get(doc.ref)));
-                current.filter(doc => {
-                    const slot = doc.data();
-                    return slot?.booked === false && slot.date === date && slot.location === location && slot.time === time;
-                }).forEach(doc => transaction.delete(doc.ref));
-            });
-            this.showNotification('A szabad kezdés eltávolítva.', 'success');
-        } catch (error) {
-            console.error('Szabad kezdés törlési hiba:', error);
-            this.showNotification('A szabad kezdés törlése sikertelen.', 'error');
-        }
-    },
-
     deleteSchedule: async function(date, location, bookedOnly) {
         const message = bookedOnly
             ? 'Törlöd a nap összes vendégfoglalását?'
-            : 'Törlöd a munkaidőt és a szabad időpontokat? A vendégfoglalások megmaradnak.';
+            : 'Törlöd a munkaidőt? A vendégfoglalások megmaradnak.';
         if (!confirm(`${date} · ${location}. ${message}`)) return;
         try {
-            const [schedules, slots, bookings] = await Promise.all(['schedules', 'appointments', 'bookings'].map(collection =>
+            const [schedules, bookings] = await Promise.all(['schedules', 'bookings'].map(collection =>
                 db.collection(collection).where('date', '==', date).where('location', '==', location)
                     .get({ source: 'server' })
             ));
-            if (bookedOnly && (!schedules.empty || slots.docs.some(doc => doc.data().booked === false))) {
+            if (bookedOnly && !schedules.empty) {
                 this.showNotification('A nap időpontjai megváltoztak. Próbáld újra.', 'error');
                 return;
             }
             await db.runTransaction(async transaction => {
-                const freeSlots = await Promise.all(slots.docs.filter(doc => doc.data().booked === false)
-                    .map(doc => transaction.get(doc.ref)));
                 const currentBookings = bookedOnly
                     ? await Promise.all(bookings.docs.map(doc => transaction.get(doc.ref)))
                     : [];
                 schedules.docs.forEach(doc => transaction.delete(doc.ref));
-                freeSlots.filter(doc => doc.exists && doc.data().booked === false)
-                    .forEach(doc => transaction.delete(doc.ref));
                 currentBookings.filter(doc => doc.exists && doc.data().date === date && doc.data().location === location)
                     .forEach(doc => {
                         transaction.delete(doc.ref);
@@ -2480,7 +2340,6 @@ sendBulkEmail: function() {
             const schedules = new Map(this.schedules.filter(s => s.location === loc).map(s => [s.date, s]));
             const dates = [...new Set([
                 ...schedules.keys(),
-                ...this.legacyFreeSlots.filter(s => s.location === loc).map(s => s.date),
                 ...this.bookings.filter(b => b.location === loc).map(b => b.date)
             ])].filter(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
                 date.startsWith(this.calendarDateString(this.currentCalendarDate).slice(0, 7))).sort();
@@ -2495,9 +2354,6 @@ sendBulkEmail: function() {
                 const bookings = this.bookings
                     .filter(b => b.location === loc && b.date === date)
                     .sort((a, b) => a.start.localeCompare(b.start));
-                const legacyTimes = [...new Set(this.legacyFreeSlots
-                    .filter(slot => slot.location === loc && slot.date === date)
-                    .map(slot => slot.time))].sort();
 
                 const dateObj = new Date(date + 'T00:00:00');
                 const dayName = dateObj.toLocaleDateString('hu-HU', { weekday: 'long' });
@@ -2513,17 +2369,17 @@ sendBulkEmail: function() {
                 header.innerHTML = `
                     <span>${formattedDate} – ${dayName.charAt(0).toUpperCase() + dayName.slice(1)} ${schedule ? `<span style="color:#888; font-weight:normal;">(${app.escapeHTML(schedule.start)}–${app.escapeHTML(schedule.end)})</span>` : ''}</span>
                     <div style="display:flex; align-items:center; gap: 15px;">
-                        <span style="font-size:0.8rem; color:#888;">${legacyTimes.length + bookings.length} időpont – <span style="color:var(--danger);">${bookings.length} foglalt</span></span>
+                        <span style="font-size:0.8rem; color:var(--danger);">${bookings.length} foglalt</span>
                     </div>
                 `;
-                if (schedule || legacyTimes.length || bookings.length) {
+                if (schedule || bookings.length) {
                     const deleteButton = document.createElement('button');
                     deleteButton.type = 'button';
                     deleteButton.className = 'delete-day-btn';
                     deleteButton.textContent = 'Törlés';
                     deleteButton.onclick = event => {
                         event.stopPropagation();
-                        this.deleteSchedule(date, loc, !schedule && !legacyTimes.length);
+                        this.deleteSchedule(date, loc, !schedule);
                     };
                     header.lastElementChild.appendChild(deleteButton);
                 }
@@ -2531,13 +2387,11 @@ sendBulkEmail: function() {
                 const slotsDiv = document.createElement('div');
                 slotsDiv.style.cssText = 'display:none; flex-direction:column; gap:8px; padding:12px 16px; background:transparent; border-top:1px solid #333;';
 
-                if (!bookings.length && !legacyTimes.length) {
+                if (!bookings.length) {
                     slotsDiv.innerHTML = '<p style="color:#666; font-style:italic;">Nincs időpont erre a napra.</p>';
                 }
 
-                const entries = [...bookings, ...legacyTimes.map(start => ({ start }))]
-                    .sort((a, b) => a.start.localeCompare(b.start));
-                entries.forEach(b => {
+                bookings.forEach(b => {
                     const item = document.createElement('div');
                     item.className = 'dashboard-item';
                     item.style.cssText = 'margin:0; border-radius:4px;';
@@ -2546,25 +2400,14 @@ sendBulkEmail: function() {
                     deleteButton.className = 'delete-btn';
                     deleteButton.style.cssText = 'border:0; background:transparent; font:inherit; font-weight:bold;';
                     deleteButton.textContent = 'Törlés';
-                    if (!b.id) {
-                        const start = this.toMin(b.start);
-                        const overlaps = bookings.some(booking =>
-                            start < this.toMin(booking.end) && start + 10 > this.toMin(booking.start)
-                        );
-                        const label = document.createElement('span');
-                        label.textContent = `${b.start} · ${schedule || overlaps ? 'Régi szabad idősáv, nem aktív' : 'Szabad kezdés'}`;
-                        item.appendChild(label);
-                        deleteButton.onclick = () => this.deleteFreeSlot(date, loc, b.start);
-                    } else {
-                        item.style.borderLeftColor = 'var(--danger)';
-                        item.innerHTML = `
-                        <div>
-                            <span style="color:#fff; font-weight:bold;">${app.escapeHTML(b.start)} – ${app.escapeHTML(b.end)}</span>
-                            <span style="color:var(--danger); margin-left:8px; font-size:0.8rem;">[${app.escapeHTML(b.clientName || '')} – ${app.escapeHTML(b.services || '')}]</span>
-                        </div>
-                        `;
-                        deleteButton.onclick = () => this.deleteBooking(b.id);
-                    }
+                    item.style.borderLeftColor = 'var(--danger)';
+                    item.innerHTML = `
+                    <div>
+                        <span style="color:#fff; font-weight:bold;">${app.escapeHTML(b.start)} – ${app.escapeHTML(b.end)}</span>
+                        <span style="color:var(--danger); margin-left:8px; font-size:0.8rem;">[${app.escapeHTML(b.clientName || '')} – ${app.escapeHTML(b.services || '')}]</span>
+                    </div>
+                    `;
+                    deleteButton.onclick = () => this.deleteBooking(b.id);
                     item.appendChild(deleteButton);
                     slotsDiv.appendChild(item);
                 });
@@ -2655,7 +2498,7 @@ sendBulkEmail: function() {
         }
 
         const dates = new Set();
-        [...this.schedules, ...this.legacyFreeSlots].forEach(s => {
+        this.schedules.forEach(s => {
             if (s.location !== this.currentLocation) return;
             if (this.availableStartTimes(s.date, 10).length > 0) dates.add(s.date);
         });
