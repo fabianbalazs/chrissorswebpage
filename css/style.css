@@ -2866,3 +2866,37 @@ html:has(#lightbox[open]) {
 .booking-success-location svg { flex-shrink: 0; color: var(--primary); }
 .booking-success-message { margin: 28px 0 32px; color: #bdbdbd; line-height: 1.8; }
 .booking-success-card .btn { max-width: 100%; white-space: normal; }
+.booking-calendar { margin: 0 0 28px; }
+.booking-calendar-label {
+    margin: 0 0 12px;
+    color: #9a9a9a;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.booking-calendar-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+.btn-calendar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border: 1px solid rgba(212,175,55,0.4);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    color: #fff;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+}
+.btn-calendar:hover { border-color: var(--primary); background: var(--primary-dim); }
+.btn-calendar svg { flex-shrink: 0; }
+.booking-calendar-hint { margin: 12px 0 0; color: #7a7a7a; font-size: 0.8rem; }

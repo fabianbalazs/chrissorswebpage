@@ -139,6 +139,9 @@ async function main() {
     const emailCache = new Map();
     const seen = new Set();
     let matched = 0;
+    let created = 0;
+    let updated = 0;
+    let unchanged = 0;
 
     for (const b of bookings) {
         const id = DOC_PREFIX + b.id;
@@ -182,9 +185,15 @@ async function main() {
             services: servicesStr,
             source: 'bwnet',
             bwnetId: b.id,
-            bwnetStatus: b.status,
-            syncedAt: admin.firestore.FieldValue.serverTimestamp()
+            bwnetStatus: b.status
         };
+
+        if (previous && Object.keys(booking).every(k => previous[k] === booking[k])) {
+            unchanged++;
+            continue;
+        }
+        previous ? updated++ : created++;
+        console.log(`${previous ? 'Frissítés' : 'Új'}: ${id} (${occupied.date} ${occupied.start}–${occupied.end})`);
 
         const overlap = await db.collection('occupiedTimes')
             .where('date', '==', occupied.date).where('location', '==', LOCATION).get();
@@ -196,7 +205,8 @@ async function main() {
 
         if (dryRun) continue;
         const batch = db.batch();
-        batch.set(db.collection('bookings').doc(id), booking, { merge: true });
+        batch.set(db.collection('bookings').doc(id),
+            { ...booking, syncedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
         batch.set(db.collection('occupiedTimes').doc(id), occupied);
         batch.set(db.collection('bookingDays').doc(`${occupied.date}_${LOCATION}`),
             { changedAt: admin.firestore.FieldValue.serverTimestamp() });
@@ -216,7 +226,7 @@ async function main() {
         await batch.commit();
     }
 
-    console.log(`Kész${dryRun ? ' (DRY RUN)' : ''}: ${bookings.length} szinkronizálva, ${matched} felhasználóhoz párosítva, ${removed} törölve.`);
+    console.log(`Kész${dryRun ? ' (DRY RUN)' : ''}: ${bookings.length} BWNET foglalás, ${created} új, ${updated} frissítve, ${unchanged} változatlan, ${removed} törölve, ${matched} felhasználóhoz párosítva.`);
 }
 
 main().catch(err => {

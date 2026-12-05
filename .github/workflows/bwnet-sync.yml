@@ -2,7 +2,8 @@ name: BWNET foglalások szinkronizálása
 
 on:
   schedule:
-    - cron: '0 3 * * *'
+    # Félóránként 05:00–20:30 UTC = 06:00–21:30 magyar téli idő (nyáron 07:00–22:30)
+    - cron: '0,30 5-20 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -25,11 +26,17 @@ jobs:
       run:
         working-directory: scripts/bwnet-sync
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
+      - uses: actions/cache@v6
+        id: deps
+        with:
+          path: scripts/bwnet-sync/node_modules
+          key: bwnet-sync-${{ runner.os }}-node24-${{ hashFiles('scripts/bwnet-sync/package.json') }}
       - run: npm install --no-audit --no-fund
+        if: steps.deps.outputs.cache-hit != 'true'
       - run: npm run sync
         env:
           BWNET_EMAIL: ${{ secrets.BWNET_EMAIL }}
