@@ -1855,34 +1855,6 @@ const app = {
         }
     },
 
-    initializeOccupiedTimes: async function(button) {
-        if (!this.currentAdmin || !confirm('Újraépíted a foglaltsági naptárt a foglalásokból?')) return;
-        button.disabled = true;
-        try {
-            const bookingsRef = db.collection("bookings");
-            const occupiedTimes = db.collection("occupiedTimes");
-            const bookings = await bookingsRef.get({ source: "server" });
-            for (const booking of bookings.docs) {
-                await db.runTransaction(async transaction => {
-                    const current = await transaction.get(booking.ref);
-                    if (!current.exists) return;
-                    const { location, date, start, end } = current.data();
-                    if (![location, date, start, end].every(value => typeof value === 'string' && value.length)) {
-                        throw new Error(`Hiányos foglalás: ${booking.id}`);
-                    }
-                    transaction.set(occupiedTimes.doc(booking.id), { location, date, start, end });
-                });
-            }
-            await occupiedTimes.doc('_ready').set({ ready: true });
-            this.showNotification('A foglaltsági naptár elkészült.', 'success');
-        } catch (error) {
-            console.error("Foglaltsági naptár inicializálási hiba:", error);
-            this.showNotification('A foglaltsági naptár inicializálása sikertelen.', 'error');
-        } finally {
-            button.disabled = false;
-        }
-    },
-
     deleteBooking: function(id) {
         if(confirm('Törlöd ezt a foglalást?')) {
             const batch = db.batch();
