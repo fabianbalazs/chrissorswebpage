@@ -2,8 +2,9 @@ name: BWNET foglalások szinkronizálása
 
 on:
   schedule:
-    # Félóránként 05:00–20:30 UTC = 06:00–21:30 magyar téli idő (nyáron 07:00–22:30)
-    - cron: '0,30 5-20 * * *'
+    # A félóránkénti futást a cron-job.org indítja (workflow_dispatch, 06:00–21:30 Europe/Budapest).
+    # Ez napi egy tartalékfutás arra az esetre, ha a külső időzítő kiesne.
+    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
