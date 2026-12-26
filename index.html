@@ -13,12 +13,12 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/style.css?v=20261226u">
+    <link rel="stylesheet" href="/css/style.css?v=20261226w">
     <link rel="icon" type="image/webp" href="/kepek/opt/logo-128.webp">
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script defer src="/js/script.js?v=20261226u"></script>
+    <script defer src="/js/script.js?v=20261226w"></script>
 </head>
 <body>
 
@@ -138,12 +138,13 @@
     <div id="toast-container" role="status" aria-live="polite"></div>
 
     <div id="review-popup-overlay" class="review-popup-overlay hidden" onclick="app.closeReviewPopup()">
-        <div class="review-popup" onclick="event.stopPropagation()">
-            <h3 class="review-popup-title">Hogy sikerült?</h3>
-            <p class="review-popup-text">Volt egy időpontod nálunk! Örülnénk, ha megosztanád a tapasztalataidat – pár másodperc az egész.</p>
+        <div class="review-popup" role="dialog" aria-modal="true" aria-labelledby="review-popup-title" onclick="event.stopPropagation()">
+            <h3 class="review-popup-title" id="review-popup-title">Hogy sikerült?</h3>
+            <p class="review-popup-visit" id="review-popup-visit"></p>
+            <p class="review-popup-text">Egy koppintás az egész – a véleményed sokat segít nekem és a többi vendégnek.</p>
+            <div class="review-popup-stars" role="group" aria-label="Értékelés csillagokkal"><button type="button" class="review-popup-star" aria-label="1 csillag" onclick="app.acceptReviewPopup(1)">★</button><button type="button" class="review-popup-star" aria-label="2 csillag" onclick="app.acceptReviewPopup(2)">★</button><button type="button" class="review-popup-star" aria-label="3 csillag" onclick="app.acceptReviewPopup(3)">★</button><button type="button" class="review-popup-star" aria-label="4 csillag" onclick="app.acceptReviewPopup(4)">★</button><button type="button" class="review-popup-star" aria-label="5 csillag" onclick="app.acceptReviewPopup(5)">★</button></div>
             <div class="review-popup-btns">
-                <button class="btn" onclick="app.acceptReviewPopup()">Értékelést írok</button>
-                <button class="btn-outline" onclick="app.closeReviewPopup()">Később</button>
+                <button type="button" class="btn-outline" onclick="app.closeReviewPopup()">Később</button>
             </div>
         </div>
     </div>
@@ -435,7 +436,7 @@
     <div id="view-review-form" class="hidden">
         <div class="form-box">
             <h2 class="box-title">Értékelés</h2>
-            <p class="booking-subtitle">Kérlek oszd meg a tapasztalataidat!</p>
+            <p class="booking-subtitle review-form-visit" id="review-form-visit"></p>
 
             <div class="form-group" style="text-align: center;">
                 <label>Hány csillagot adnál?</label>
@@ -448,7 +449,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label>Szöveges vélemény</label>
+                <label for="review-text">Pár szó (nem kötelező)</label>
                 <textarea id="review-text" placeholder="Pl. Nagyon profi munka, csak ajánlani tudom..."></textarea>
             </div>
 

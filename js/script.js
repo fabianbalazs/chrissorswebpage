@@ -856,9 +856,17 @@ const app = {
             return (now - apptDate) / (1000 * 60 * 60) < 1;
         });
 
+        const reviewCta = this.reviewCandidate
+            ? `<button type="button" class="hero-review-cta" onclick="app.openReviewForm()">
+                    <span class="hero-review-stars" aria-hidden="true">★★★★★</span>
+                    <span class="hero-review-text"><strong>Hogy sikerült?</strong> Értékeld a legutóbbi látogatásod</span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+               </button>`
+            : '';
+
         if (upcoming.length === 0) {
-            container.classList.add('hidden');
-            container.innerHTML = '';
+            container.innerHTML = reviewCta;
+            container.classList[reviewCta ? 'remove' : 'add']('hidden');
             return;
         }
 
@@ -875,6 +883,7 @@ const app = {
             `;
             container.appendChild(card);
         });
+        if (reviewCta) container.insertAdjacentHTML('beforeend', reviewCta);
         container.classList.remove('hidden');
     },
 
@@ -1408,6 +1417,7 @@ const app = {
         home.classList.remove('hidden');
         this.setRoute('view-home');
         this.updateAuthUI();
+        if (wasHidden && this.activeUser && this.myAppointmentsLoaded) this.checkPendingReviews();
         if (wasHidden) this.scrollTop();
 
         const booking   = document.getElementById('booking-section');
@@ -2344,9 +2354,12 @@ const app = {
         });
     },
 
-    openReviewForm: function(id) {
+    openReviewForm: function(id, rating) {
+        if (!id && this.reviewCandidate) id = this.reviewCandidate.id;
         this.reviewingSlotId = id;
         this.currentRating = 0;
+        const visit = document.getElementById('review-form-visit');
+        if (visit) visit.textContent = this.reviewVisitLabel((this.myAppointments || []).find(b => b.id === id));
 
 
         const stars = document.querySelectorAll('#user-stars .star');
@@ -2357,6 +2370,7 @@ const app = {
         this.hideAllViews();
         document.getElementById('view-review-form').classList.remove('hidden');
         this.setRoute('view-review-form');
+        if (rating) this.setRating(rating);
     },
 
     setRating: function(rating) {
@@ -2373,34 +2387,66 @@ const app = {
         });
     },
 
+    // ===== ÉRTÉKELÉS KÉRÉSE =====
+    // Állapot vendégenként (localStorage): { [foglalásId]: { count, last, done } }
+    REVIEW_WINDOW_DAYS: 45,     // csak az ennél frissebb látogatásra kérdezünk rá
+    REVIEW_SNOOZE_DAYS: 3,      // "Később" után ennyi nap múlva kérdezünk újra
+    REVIEW_MAX_PROMPTS: 3,      // egy időpontra legfeljebb ennyiszer ugrik fel
+
+    reviewState: function() {
+        if (!this.activeUser) return {};
+        try { return JSON.parse(localStorage.getItem(`reviewPrompt_${this.activeUser.id}`) || '{}') || {}; }
+        catch (e) { return {}; }
+    },
+    saveReviewState: function(state) {
+        if (!this.activeUser) return;
+        try { localStorage.setItem(`reviewPrompt_${this.activeUser.id}`, JSON.stringify(state)); } catch (e) {}
+    },
+
+    // Tiszta függvény: értékelhető (lezajlott, friss, még nem értékelt) időpontok, a legfrissebb elöl
+    reviewCandidates: function(bookings, state, now) {
+        const cancelled = /^(cancel+ed|deleted|rejected|no_?show)$/i;
+        const windowMs = this.REVIEW_WINDOW_DAYS * 86400000;
+        return (Array.isArray(bookings) ? bookings : [])
+            .filter(b => b && b.id && b.kind !== 'block'
+                && !cancelled.test(String(b.status || '')) && !cancelled.test(String(b.bwnetStatus || ''))
+                && !(state[b.id] && state[b.id].done))
+            .map(b => ({ b, start: new Date(`${b.date}T${String(b.start || '').padStart(5, '0')}:00`) }))
+            .filter(x => !isNaN(x.start) && now - x.start >= 3600000 && now - x.start <= windowMs)
+            .sort((x, y) => y.start - x.start)
+            .map(x => x.b);
+    },
+
     checkPendingReviews: async function() {
         if (!this.activeUser || this.checkingReviews) return;
         this.checkingReviews = true;
         const userId = this.activeUser.id;
         try {
             const now = this.currentTime();
-            const shownKey = `reviewPopupShown_${this.activeUser.id}`;
-            const alreadyShown = JSON.parse(localStorage.getItem(shownKey) || '[]');
-            const pending = this.myAppointments.filter(b => {
-                const apptDate = new Date(`${b.date}T${b.start}:00`);
-                const diffHours = (now - apptDate) / (1000 * 60 * 60);
-                if (diffHours < 1) return false;
-                if (alreadyShown.includes(b.id)) return false;
-                return true;
-            });
-            for (const booking of pending) {
+            const state = this.reviewState();
+            let candidate = null;
+            for (const booking of this.reviewCandidates(this.myAppointments, state, now)) {
                 const existing = await db.collection("reviews").where("appointmentId", "==", booking.id).limit(1).get();
                 if (this.activeUser?.id !== userId) return;
                 if (!existing.empty) {
-                    alreadyShown.push(booking.id);
-                    localStorage.setItem(shownKey, JSON.stringify(alreadyShown));
+                    state[booking.id] = { ...(state[booking.id] || {}), done: true };
                     continue;
                 }
-                this.showReviewPopup(booking.id);
-                alreadyShown.push(booking.id);
-                localStorage.setItem(shownKey, JSON.stringify(alreadyShown));
+                candidate = booking;
                 break;
             }
+            this.saveReviewState(state);
+            this.reviewCandidate = candidate;
+            this.renderHeroBookings();
+            if (!candidate || this.reviewPopupShownThisSession) return;
+
+            const s = state[candidate.id] || {};
+            const snoozed = s.last && (now - new Date(s.last)) < this.REVIEW_SNOOZE_DAYS * 86400000;
+            if ((s.count || 0) >= this.REVIEW_MAX_PROMPTS || snoozed) return;
+            this.reviewPopupShownThisSession = true;
+            state[candidate.id] = { ...s, count: (s.count || 0) + 1, last: now.toISOString() };
+            this.saveReviewState(state);
+            this.showReviewPopup(candidate.id);
         } catch (error) {
             console.error("Firestore: értékelési emlékeztető", error);
         } finally {
@@ -2408,20 +2454,37 @@ const app = {
         }
     },
 
+    reviewVisitLabel: function(booking) {
+        if (!booking) return '';
+        const d = new Date(`${booking.date}T00:00:00`);
+        const date = isNaN(d) ? booking.date : d.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' });
+        return [date, booking.location].filter(Boolean).join(' · ');
+    },
+
     showReviewPopup: function(slotId) {
         const overlay = document.getElementById('review-popup-overlay');
-        overlay.classList.remove('hidden');
         overlay.dataset.slotId = slotId;
+        const booking = (this.myAppointments || []).find(b => b.id === slotId);
+        const visit = document.getElementById('review-popup-visit');
+        if (visit) visit.textContent = this.reviewVisitLabel(booking);
+        overlay.querySelectorAll?.('.review-popup-star').forEach(st => st.classList.remove('is-on'));
+        // Ne ugorjon fel foglalás vagy más ablak közepén
+        const busy = () => document.querySelector('.booking-modal-overlay:not(.hidden), .lightbox.open, #admin-sheet-overlay:not(.hidden)');
+        const open = () => {
+            if (busy?.()) { setTimeout(open, 4000); return; }
+            overlay.classList.remove('hidden');
+        };
+        setTimeout(open, 900);
     },
 
     closeReviewPopup: function() {
         document.getElementById('review-popup-overlay').classList.add('hidden');
     },
 
-    acceptReviewPopup: function() {
+    acceptReviewPopup: function(rating) {
         const slotId = document.getElementById('review-popup-overlay').dataset.slotId;
         this.closeReviewPopup();
-        this.openReviewForm(slotId);
+        this.openReviewForm(slotId, rating);
     },
 
     showPriceListPopup: function() {
@@ -2446,7 +2509,6 @@ const app = {
         const text = document.getElementById('review-text').value.trim();
         if(this.currentRating === 0) return this.showNotification('Kérlek adj meg egy csillagos értékelést!', 'error');
 
-        if(!text) return this.showNotification('Kérlek írj egy rövid szöveges értékelést is!', 'error');
 
         this.setBusy('btn-submit-review', true, 'Küldés…');
         db.collection("reviews").add({
@@ -2457,8 +2519,14 @@ const app = {
             status: 'pending',
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
-            this.showNotification('Köszönjük az értékelést!', 'success');
+            this.showNotification('Köszönöm az értékelést!', 'success');
+            if (this.reviewingSlotId) {
+                const state = this.reviewState();
+                state[this.reviewingSlotId] = { ...(state[this.reviewingSlotId] || {}), done: true };
+                this.saveReviewState(state);
+            }
             this.reviewingSlotId = null;
+            this.reviewCandidate = null;
             this.showHome();
         }).catch(error => {
             console.error('Értékelés mentése sikertelen:', error);

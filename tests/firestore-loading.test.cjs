@@ -104,7 +104,7 @@ test('public reviews are approved-only and existing pending reviews suppress rem
     const { app, listeners } = await setup();
     assert.equal(listeners.find(item => item.name === 'reviews').filters[0][2], 'approved');
     app.activeUser = { id: 'guest' };
-    app.myAppointments = [{ id: 'old', date: '2020-01-01', start: '10:00' }];
+    app.myAppointments = [{ id: 'old', date: '2026-10-28', start: '10:00' }];
     app.showReviewPopup = () => assert.fail('Existing review must suppress the popup');
     await app.checkPendingReviews();
     assert.equal(app.checkingReviews, false);
@@ -181,7 +181,7 @@ test('saving a schedule outside the loaded month updates its existing document',
 test('review reminders still appear for an appointment without a review', async () => {
     const { app, db } = await setup();
     app.activeUser = { id: 'guest' };
-    app.myAppointments = [{ id: 'unreviewed', date: '2020-01-01', start: '10:00' }];
+    app.myAppointments = [{ id: 'unreviewed', date: '2026-10-28', start: '10:00' }];
     db.collection = () => ({
         where() { return this; }, limit() { return this; }, async get() { return { empty: true }; }
     });
@@ -254,4 +254,27 @@ test('confirmation offers Google Calendar and .ics with a one-day reminder', asy
     assert.match(ics, /DTEND;TZID=Europe\/Budapest:20261215T110000/);
     assert.match(ics, /TRIGGER:-P1D/);
     assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 1);
+});
+
+test('review reminder: only recent visits, "later" snoozes, max 3 prompts, once per session', async () => {
+    const { app, db } = await setup();
+    app.activeUser = { id: 'guest' };
+    app.renderHeroBookings = () => {};
+    app.myAppointments = [
+        { id: 'old', date: '2026-08-01', start: '10:00' },      // 45 napon túl
+        { id: 'future', date: '2026-11-20', start: '10:00' },   // még nem volt
+        { id: 'recent', date: '2026-10-30', start: '10:00' }
+    ];
+    db.collection = () => ({ where() { return this; }, limit() { return this; }, async get() { return { empty: true }; } });
+    const shown = [];
+    app.showReviewPopup = id => shown.push(id);
+    await app.checkPendingReviews();
+    assert.deepEqual(shown, ['recent']);
+    assert.equal(app.reviewCandidate.id, 'recent');
+    await app.checkPendingReviews();                 // ugyanabban a munkamenetben nem ugrik fel újra
+    assert.equal(shown.length, 1);
+    app.reviewPopupShownThisSession = false;         // új munkamenet, de a "Később" még friss
+    await app.checkPendingReviews();
+    assert.equal(shown.length, 1);
+    assert.equal(app.reviewCandidate.id, 'recent');  // a főoldali gomb viszont megmarad
 });

@@ -5315,3 +5315,47 @@ footer::before,
 @media (max-width: 768px) {
     .reviews-nav .nav-btn { width: 52px; height: 52px; }
 }
+
+/* ===== ÉRTÉKELÉS KÉRÉSE ===== */
+.review-popup-visit { margin: -4px 0 10px; color: var(--primary-2); font-size: 0.9rem; font-weight: 600; }
+.review-popup-visit:empty { display: none; }
+.review-popup-text { margin-bottom: 1.25rem !important; }
+.review-popup-stars { display: flex; justify-content: center; gap: 6px; margin-bottom: 1.25rem; }
+.review-popup-star {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    border: 0; border-radius: 12px;
+    background: transparent;
+    color: rgba(212,175,55,0.4);
+    font-size: 2rem; line-height: 1;
+    cursor: pointer;
+    transition: color .15s, transform .15s;
+}
+.review-popup-stars:hover .review-popup-star { color: var(--primary-2); }
+.review-popup-star:hover ~ .review-popup-star { color: rgba(212,175,55,0.3); }
+.review-popup-star:hover { transform: scale(1.12); }
+.review-popup-star:focus-visible { outline: 2px solid var(--primary-2); outline-offset: 2px; }
+
+/* Főoldal: állandó "Értékeld" gomb a legutóbbi látogatáshoz */
+.hero-review-cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    max-width: 100%;
+    margin: 6px auto 0;
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(212,175,55,0.35);
+    background: rgba(12,12,13,0.7);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    color: #d9d9d9; font: inherit; font-size: 0.9rem; text-align: left;
+    cursor: pointer;
+    transition: border-color .2s;
+}
+.hero-review-cta:hover, .hero-review-cta:focus-visible { border-color: var(--primary-2); outline: none; }
+.hero-review-stars { flex: none; color: var(--primary-2); letter-spacing: 1px; font-size: 0.95rem; }
+.hero-review-text strong { color: var(--light); font-weight: 700; margin-right: 4px; }
+.hero-review-cta svg { flex: none; color: var(--primary-2); }
+#hero-user-appointments .hero-review-cta { flex-basis: 100%; justify-content: center; }
+@media (max-width: 420px) {
+    .hero-review-cta { font-size: 0.84rem; gap: 10px; padding: 11px 14px; }
+    .hero-review-stars { display: none; }
+}
