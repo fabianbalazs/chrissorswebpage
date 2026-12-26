@@ -459,6 +459,11 @@ const app = {
     },
 
     init: async function() {
+        // Főoldali Priority Card sáv: indulás után már "Elindult" szöveg
+        const promo = document.getElementById('promo-strip-text');
+        if (promo && Date.now() >= new Date(this.LOYALTY_START + 'T00:00:00').getTime()) {
+            promo.textContent = "Elindult a Chrissors' Priority Card VIP program – gyűjtsd az aláírásokat!";
+        }
         // A dátumtól független adatok (vélemények, szolgáltatások) azonnal indulnak,
         // nem várják meg a szerveridő lekérését — lassú hálózaton is gyorsan megjelennek.
         db.collection("reviews").where("status", "==", "approved").onSnapshot((querySnapshot) => {
@@ -615,13 +620,14 @@ const app = {
             };
         };
 
-        let stopOwnBookings;
+        let stopOwnBookings, stopOwnProfile;
         firebase.auth().onAuthStateChanged((user) => {
             this.stopAdminData?.();
             this.startCalendarData();
             this.currentAdmin = null;
             this.activeUser = null;
             stopOwnBookings?.();
+            stopOwnProfile?.();
             this.bookings = [];
             this.myAppointments = [];
             this.myAppointmentsLoaded = false;
@@ -648,6 +654,13 @@ const app = {
                                 this.myAppointmentsError = false;
                                 this.updateAuthUI();
                                 
+                                // Saját profil élőben: az admin által kezelt Priority Card azonnal frissül
+                                stopOwnProfile = db.collection("users").doc(user.uid).onSnapshot(snap => {
+                                    if (!snap.exists || !this.activeUser || this.activeUser.id !== user.uid) return;
+                                    this.activeUser = { ...this.activeUser, loyalty: snap.data().loyalty };
+                                    this.renderLoyaltyCard();
+                                }, error => console.error("Firestore: saját profil", error));
+
                                 // Saját foglalások betöltése
                                 stopOwnBookings = db.collection("bookings")
                                 .where("clientUid", "==", user.uid)
@@ -888,11 +901,7 @@ const app = {
     },
 
     showLoyalty: function() {
-        if (!this.activeUser) {
-            this.showUserLogin();
-            this.showNotification('A hűségkártyád megtekintéséhez jelentkezz be!', 'success');
-            return;
-        }
+        if (this.currentAdmin) return;
         this.showView('view-loyalty');
         this.renderLoyaltyCard();
     },
@@ -919,6 +928,147 @@ const app = {
         return d && !isNaN(d) ? d.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' }) : '';
     },
 
+    // ===== PRIORITY CARD (Krisztián VIP törzsvendég-programja) =====
+    // Adat: users/{uid}.loyalty = { active, stamps (0–10), cards (lezárt kártyák), activatedAt, history[] }
+    LOYALTY_START: '2027-01-01',
+    LOYALTY_SLOTS: 10,
+    LOYALTY_REWARDS: { 5: '1000 Ft kedvezmény', 10: '50% kedvezmény' },
+
+    normalizeLoyalty: function(raw) {
+        const r = raw && typeof raw === 'object' ? raw : {};
+        const int = v => Math.max(0, Math.floor(Number(v) || 0));
+        return {
+            active: r.active === true,
+            stamps: Math.min(this.LOYALTY_SLOTS, int(r.stamps)),
+            cards: int(r.cards),
+            activatedAt: r.activatedAt || null,
+            history: Array.isArray(r.history) ? r.history.slice(-20) : []
+        };
+    },
+
+    // Tiszta függvény: egy admin művelet eredménye (null, ha nincs változás)
+    applyLoyaltyAction: function(raw, action, atIso) {
+        const l = this.normalizeLoyalty(raw);
+        const max = this.LOYALTY_SLOTS;
+        if (action === 'activate') {
+            if (l.active) return null;
+            l.active = true;
+            if (!l.activatedAt) l.activatedAt = atIso;
+        } else if (action === 'deactivate') {
+            if (!l.active) return null;
+            l.active = false;
+        } else if (action === 'stamp') {
+            if (!l.active || l.stamps >= max) return null;
+            l.stamps += 1;
+        } else if (action === 'unstamp') {
+            if (l.stamps <= 0) return null;
+            l.stamps -= 1;
+        } else if (action === 'restart') {
+            if (!l.active || l.stamps < max) return null;
+            l.stamps = 0;
+            l.cards += 1;
+        } else {
+            return null;
+        }
+        l.history = l.history.concat([{ at: atIso, type: action, stamps: l.stamps }]).slice(-20);
+        return l;
+    },
+
+    // Tiszta függvény: jogosultság. 2027.01.01-től 3 egymást követő hónapban havonta legalább 2 látogatás.
+    computeLoyaltyEligibility: function(bookings, now) {
+        now = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+        const needPerMonth = 2, needMonths = 3;
+        const start = new Date(this.LOYALTY_START + 'T00:00:00');
+        const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const result = { programStarted: now >= start, eligible: false, streak: 0, thisMonth: 0, needPerMonth, needMonths };
+        if (!result.programStarted) return result;
+
+        const cancelled = /^(cancel+ed|deleted|rejected|no_?show)$/i;
+        const counts = new Map();
+        (Array.isArray(bookings) ? bookings : []).forEach(b => {
+            if (!b || cancelled.test(String(b.status || '')) || cancelled.test(String(b.bwnetStatus || ''))) return;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) || !/^\d{1,2}:\d{2}$/.test(String(b.start || ''))) return;
+            const s = new Date(`${b.date}T${String(b.start).padStart(5, '0')}:00`);
+            const e = /^\d{1,2}:\d{2}$/.test(String(b.end || ''))
+                ? new Date(`${b.date}T${String(b.end).padStart(5, '0')}:00`)
+                : new Date(s.getTime() + (Number(b.duration) || 0) * 60000);
+            if (isNaN(s) || s < start || e > now) return;
+            counts.set(key(s), (counts.get(key(s)) || 0) + 1);
+        });
+
+        // Leghosszabb sorozat a program kezdetétől
+        let run = 0, best = 0;
+        const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+        const last = new Date(now.getFullYear(), now.getMonth(), 1);
+        while (cursor <= last) {
+            run = (counts.get(key(cursor)) || 0) >= needPerMonth ? run + 1 : 0;
+            best = Math.max(best, run);
+            cursor.setMonth(cursor.getMonth() + 1);
+        }
+        // Aktuális sorozat: a folyamatban lévő hónap még nem töri meg
+        const thisMonth = counts.get(key(last)) || 0;
+        let streak = thisMonth >= needPerMonth ? 1 : 0;
+        const back = new Date(last.getFullYear(), last.getMonth() - 1, 1);
+        while (back >= start && (counts.get(key(back)) || 0) >= needPerMonth) {
+            streak++;
+            back.setMonth(back.getMonth() - 1);
+        }
+        result.thisMonth = thisMonth;
+        result.streak = Math.min(streak, needMonths);
+        result.eligible = best >= needMonths;
+        return result;
+    },
+
+    loyaltyStampsHTML: function(stamps, opts) {
+        opts = opts || {};
+        let html = '';
+        for (let i = 1; i <= this.LOYALTY_SLOTS; i++) {
+            const on = !opts.loading && i <= stamps;
+            const reward = this.LOYALTY_REWARDS[i];
+            const tag = reward ? (i === 5 ? '1000 Ft' : '50%') : '';
+            html += `<span class="loyalty-stamp${on ? ' is-on' : ''}${reward ? ' is-reward' : ''}" aria-hidden="true">${on
+                ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
+                : `<span>${i}</span>`}${tag && !opts.noTags ? `<em class="loyalty-stamp-tag">${tag}</em>` : ''}</span>`;
+        }
+        return html;
+    },
+
+    loyaltyProgressText: function(l) {
+        const max = this.LOYALTY_SLOTS;
+        if (l.stamps >= max) return 'Beváltható: <strong>50% kedvezmény</strong> a hajvágásodból';
+        if (l.stamps === 5) return 'Ennél az alkalomnál jár: <strong>1000 Ft kedvezmény</strong>';
+        if (l.stamps < 5) return `Még <strong>${5 - l.stamps}</strong> aláírás az <strong>1000 Ft</strong> kedvezményig`;
+        return `Még <strong>${max - l.stamps}</strong> aláírás az <strong>50%</strong> kedvezményig`;
+    },
+
+    loyaltyRulesHTML: function() {
+        return `<section class="loyalty-rules" aria-labelledby="loyalty-rules-title">
+            <h2 id="loyalty-rules-title" class="loyalty-rules-title">Hogyan működik?</h2>
+            <div class="loyalty-rules-grid">
+                <div class="loyalty-rule">
+                    <span class="loyalty-rule-num">01</span>
+                    <h3>Megszerzés</h3>
+                    <p>A kártya nem vásárolható meg, kizárólag rendszeres látogatással váltható ki. 2027. január 1-től jogosult vagy rá, ha <strong>3 egymást követő hónapban havonta legalább 2 alkalommal</strong> jártál nálam.</p>
+                </div>
+                <div class="loyalty-rule">
+                    <span class="loyalty-rule-num">02</span>
+                    <h3>Aláírásgyűjtés</h3>
+                    <p>Minden teljes árú (vagy kedvezményes mérföldkőhöz tartozó) hajvágás után 1 aláírás kerül a kártyádra. Hozd magaddal minden alkalommal: aláírás csak a kártya felmutatásával jár.</p>
+                </div>
+                <div class="loyalty-rule">
+                    <span class="loyalty-rule-num">03</span>
+                    <h3>Jutalmak</h3>
+                    <p><strong>5. alkalom:</strong> 1000 Ft azonnali kedvezmény a hajvágás árából.<br><strong>10. alkalom:</strong> a hajvágásod 50%-át én állom.</p>
+                </div>
+                <div class="loyalty-rule">
+                    <span class="loyalty-rule-num">04</span>
+                    <h3>Újraindulás</h3>
+                    <p>Az 50%-os kedvezmény beváltása után új kártyát indítunk, így a hűséged folyamatosan jutalmazva marad. Mindkét szalonban érvényes: Fehérgyarmat és Debrecen.</p>
+                </div>
+            </div>
+        </section>`;
+    },
+
     renderLoyaltyCard: function() {
         if (typeof document === 'undefined') return;
         const root = document.getElementById('loyalty-root');
@@ -926,73 +1076,101 @@ const app = {
         const view = document.getElementById('view-loyalty');
         if (view && view.classList.contains('hidden') && !this.loyaltyForceRender) return;
         const esc = s => this.escapeHTML(s);
+        const brand = sub => `<div class="loyalty-brand">
+                <img src="kepek/opt/logo-128.webp" alt="" width="40" height="40" class="loyalty-logo">
+                <div><span class="loyalty-brand-name">CHRISSORS'</span><span class="loyalty-brand-sub">${sub}</span></div>
+            </div>`;
 
+        // Vendég: a program bemutatása, belépés / regisztráció
         if (!this.activeUser) {
-            root.innerHTML = `<div class="loyalty-empty"><p>Jelentkezz be a hűségkártyád megtekintéséhez.</p>
-                <button type="button" class="btn" onclick="app.showUserLogin()">Bejelentkezés</button></div>`;
-            return;
-        }
-        const name = esc(this.activeUser.name || 'Vendég');
-        const since = this.loyaltyMemberSince();
-        const loading = !this.myAppointmentsLoaded && !this.myAppointmentsError;
-        const s = this.computeLoyaltyStats(this.myAppointments || [], this.currentTime());
-        const tierClass = 'loyalty-tier--' + s.tier.toLowerCase();
-
-        let stamps = '';
-        for (let i = 0; i < s.stampSize; i++) {
-            const on = !loading && i < s.stampsFilled;
-            stamps += `<span class="loyalty-stamp${on ? ' is-on' : ''}" aria-hidden="true">${on
-                ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
-                : `<span>${i + 1}</span>`}</span>`;
-        }
-        const progressText = loading ? '&nbsp;'
-            : s.nextTier
-                ? `Még <strong>${s.visitsToNextTier}</strong> alkalom ${/^[aáeéiíoóöőuúüű]/i.test(s.nextTier) ? 'az' : 'a'} <strong>${esc(s.nextTier)}</strong> szintig`
-                : 'Elérted a legmagasabb szintet – köszönöm a hűséged!';
-
-        const card = `
-            <div class="loyalty-card ${tierClass}${loading ? ' is-loading' : ''}" role="group" aria-label="Chrissors hűségkártya">
-                <div class="loyalty-card-shine" aria-hidden="true"></div>
-                <div class="loyalty-card-top">
-                    <div class="loyalty-brand">
-                        <img src="kepek/opt/logo-128.webp" alt="" width="40" height="40" class="loyalty-logo">
-                        <div>
-                            <span class="loyalty-brand-name">CHRISSORS</span>
-                            <span class="loyalty-brand-sub">Hűségkártya</span>
+            root.innerHTML = `
+                <div class="loyalty-card is-inactive is-preview" role="group" aria-label="Chrissors' Priority Card minta">
+                    <div class="loyalty-card-shine" aria-hidden="true"></div>
+                    <div class="loyalty-card-top">${brand('Priority Card')}<span class="loyalty-tier-badge">VIP</span></div>
+                    <div class="loyalty-card-mid">
+                        <div class="loyalty-stamps">${this.loyaltyStampsHTML(0)}</div>
+                        <p class="loyalty-progress-text">10 aláírás · két jutalom · újraindul</p>
+                    </div>
+                    <div class="loyalty-card-bottom"><div><span class="loyalty-label">Névre szóló</span><span class="loyalty-member">A te neved</span></div></div>
+                </div>
+                <div class="loyalty-details">
+                    <div class="loyalty-next">
+                        <span class="loyalty-label">Saját kártya</span>
+                        <strong class="loyalty-next-date">Lépj be, és kövesd az aláírásaidat</strong>
+                        <span class="loyalty-next-meta">Itt látod majd, hány aláírásod van, mikor jár kedvezmény, és mennyire vagy közel a jogosultsághoz.</span>
+                        <div class="loyalty-cta-row">
+                            <button type="button" class="btn loyalty-book-btn" onclick="app.showUserLogin()">Bejelentkezés</button>
+                            <button type="button" class="btn btn-outline loyalty-book-btn" onclick="app.showRegister()">Regisztráció</button>
                         </div>
                     </div>
-                    <span class="loyalty-tier-badge">${loading ? '<span class="loyalty-skel loyalty-skel--badge"></span>' : esc(s.tier) + ' tag'}</span>
+                </div>` + this.loyaltyRulesHTML();
+            return;
+        }
+
+        const name = esc(this.activeUser.name || 'Vendég');
+        const l = this.normalizeLoyalty(this.activeUser.loyalty);
+        const loading = !this.myAppointmentsLoaded && !this.myAppointmentsError;
+        const s = this.computeLoyaltyStats(this.myAppointments || [], this.currentTime());
+        const el = this.computeLoyaltyEligibility(this.myAppointments || [], this.currentTime());
+
+        const card = `
+            <div class="loyalty-card ${l.active ? 'is-active' : 'is-inactive'}" role="group" aria-label="Chrissors' Priority Card, ${l.active ? 'aktív' : 'inaktív'}">
+                <div class="loyalty-card-shine" aria-hidden="true"></div>
+                <div class="loyalty-card-top">${brand('Priority Card')}
+                    <span class="loyalty-tier-badge">${l.active ? 'Aktív' : 'Inaktív'}</span>
                 </div>
                 <div class="loyalty-card-mid">
-                    <div class="loyalty-big">
-                        <span class="loyalty-big-num">${loading ? '<span class="loyalty-skel loyalty-skel--num"></span>' : s.visitsLast2Months}</span>
-                        <span class="loyalty-big-label">látogatás az elmúlt<br>2 hónapban</span>
-                    </div>
-                    <div class="loyalty-stamps" role="img" aria-label="${loading ? 'Betöltés' : `${s.stampsFilled} / ${s.stampSize} pecsét`}">${stamps}</div>
-                    <p class="loyalty-progress-text">${progressText}</p>
+                    ${l.active ? `<div class="loyalty-big">
+                        <span class="loyalty-big-num">${l.stamps}<small>/${this.LOYALTY_SLOTS}</small></span>
+                        <span class="loyalty-big-label">aláírás<br>a kártyádon</span>
+                    </div>` : ''}
+                    <div class="loyalty-stamps" role="img" aria-label="${l.stamps} / ${this.LOYALTY_SLOTS} aláírás">${this.loyaltyStampsHTML(l.active ? l.stamps : 0)}</div>
+                    <p class="loyalty-progress-text">${l.active ? this.loyaltyProgressText(l)
+                        : el.eligible ? '<strong>Jogosult vagy</strong> – Krisztián a következő alkalommal aktiválja'
+                        : 'A kártya még nem aktív'}</p>
                 </div>
                 <div class="loyalty-card-bottom">
-                    <div>
-                        <span class="loyalty-label">Tag neve</span>
-                        <span class="loyalty-member">${name}</span>
-                    </div>
-                    ${since ? `<div class="loyalty-since"><span class="loyalty-label">Tag óta</span><span>${esc(since)}</span></div>` : ''}
+                    <div><span class="loyalty-label">Kártyatulajdonos</span><span class="loyalty-member">${name}</span></div>
+                    ${l.active ? `<div class="loyalty-since"><span class="loyalty-label">Kártya</span><span>${l.cards + 1}. kártya</span></div>` : ''}
                 </div>
             </div>`;
 
-        let details;
+        let details = '';
+        if (l.active) {
+            const row = (n, text) => {
+                const status = l.stamps > n ? 'Beváltva' : l.stamps === n ? 'Most jár' : `még ${n - l.stamps} aláírás`;
+                const cls = l.stamps > n ? ' is-done' : l.stamps === n ? ' is-now' : '';
+                return `<div class="loyalty-reward-row${cls}"><span class="loyalty-reward-n">${n}.</span><span class="loyalty-reward-text">${text}</span><em>${status}</em></div>`;
+            };
+            details += `<div class="loyalty-rewards"><span class="loyalty-label">Jutalmak ezen a kártyán</span>
+                ${row(5, '1000 Ft kedvezmény')}${row(10, '50% kedvezmény')}</div>`;
+        } else {
+            const pct = Math.round(el.streak / el.needMonths * 100);
+            details += `<div class="loyalty-eligibility">
+                <span class="loyalty-label">Jogosultság</span>
+                ${!el.programStarted
+                    ? `<strong class="loyalty-next-date">2027. január 1-től indul</strong>
+                       <span class="loyalty-next-meta">Onnantól minden látogatásod számít: 3 egymást követő hónapban havonta legalább 2 alkalom, és jár a kártya.</span>`
+                    : el.eligible
+                    ? `<strong class="loyalty-next-date">Megszerezted a jogosultságot</strong>
+                       <span class="loyalty-next-meta">Szólj Krisztiánnak a következő alkalommal, és aktiválja a kártyádat.</span>`
+                    : `<strong class="loyalty-next-date">${el.streak} / ${el.needMonths} hónap teljesítve</strong>
+                       <div class="loyalty-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${el.needMonths}" aria-valuenow="${el.streak}"><span style="width:${pct}%"></span></div>
+                       <span class="loyalty-next-meta">Ebben a hónapban: ${loading ? '…' : el.thisMonth} / ${el.needPerMonth} látogatás</span>`}
+            </div>`;
+        }
+
         if (this.myAppointmentsError) {
-            details = '<p class="loyalty-error">Nem sikerült betölteni a látogatásaidat. Próbáld újra később.</p>';
+            details += '<p class="loyalty-error">Nem sikerült betölteni a látogatásaidat. Próbáld újra később.</p>';
         } else if (loading) {
-            details = `<div class="loyalty-grid">${'<div class="loyalty-tile"><span class="loyalty-skel loyalty-skel--line"></span><span class="loyalty-skel loyalty-skel--val"></span></div>'.repeat(4)}</div>`;
+            details += `<div class="loyalty-grid">${'<div class="loyalty-tile"><span class="loyalty-skel loyalty-skel--line"></span><span class="loyalty-skel loyalty-skel--val"></span></div>'.repeat(2)}</div>`;
         } else {
             const next = s.nextBooking;
-            const nextHtml = next
+            details += next
                 ? `<div class="loyalty-next">
                         <span class="loyalty-label">Következő időpontod</span>
                         <strong class="loyalty-next-date">${esc(this.loyaltyDate(next.date, true))}</strong>
                         <span class="loyalty-next-meta">${esc(next.start)}${next.end ? '–' + esc(next.end) : ''} · ${esc(next.location)}</span>
-                        ${next.services ? `<span class="loyalty-next-meta">${esc(next.services)}</span>` : ''}
                    </div>`
                 : `<div class="loyalty-next loyalty-next--none">
                         <span class="loyalty-label">Következő időpontod</span>
@@ -1001,18 +1179,94 @@ const app = {
                    </div>`;
             const tile = (label, value, hint) => `<div class="loyalty-tile"><span class="loyalty-label">${label}</span>
                 <span class="loyalty-tile-val">${value}</span>${hint ? `<span class="loyalty-tile-hint">${hint}</span>` : ''}</div>`;
-            const tiles = s.totalVisits === 0
-                ? `<div class="loyalty-empty loyalty-empty--inline"><p><strong>Még nincs lezárt látogatásod.</strong><br>Az első hajvágás után itt gyűlnek a pecsétjeid és a statisztikáid.</p></div>`
-                : `<div class="loyalty-grid">
-                    ${tile('Összes látogatás', s.totalVisits, s.firstVisit ? 'Első: ' + esc(this.loyaltyDate(s.firstVisit.date)) : '')}
-                    ${tile('Legutóbbi látogatás', esc(this.loyaltyDate(s.lastVisit.date)), esc(s.lastVisit.location))}
-                    ${s.favouriteLocation ? tile('Kedvenc helyszín', esc(s.favouriteLocation.name), s.favouriteLocation.count + ' alkalom') : ''}
-                    ${s.topService ? tile('Leggyakoribb szolgáltatás', esc(s.topService.name), s.topService.count + ' alkalom') : ''}
-                    ${s.avgIntervalDays != null ? tile('Átlagos gyakoriság', s.avgIntervalDays + ' naponta', 'két látogatás között') : ''}
-                   </div>`;
-            details = nextHtml + tiles;
+            details += `<div class="loyalty-grid">
+                ${tile('Elmúlt 2 hónap', s.visitsLast2Months + ' alkalom', '')}
+                ${tile('Összes látogatás', s.totalVisits, s.lastVisit ? 'Utolsó: ' + esc(this.loyaltyDate(s.lastVisit.date)) : '')}
+               </div>`;
         }
-        root.innerHTML = card + `<div class="loyalty-details">${details}</div>`;
+        root.innerHTML = card + `<div class="loyalty-details">${details}</div>` + this.loyaltyRulesHTML();
+    },
+
+    // --- Admin: Priority Card kezelése felhasználónként ---
+    adminLoyaltyOpen: null,
+    adminLoyaltyBookings: {},
+
+    toggleAdminLoyalty: function(uid) {
+        this.adminLoyaltyOpen = this.adminLoyaltyOpen === uid ? null : uid;
+        if (this.adminLoyaltyOpen && !this.adminLoyaltyBookings[uid]) {
+            this.adminLoyaltyBookings[uid] = 'loading';
+            db.collection('bookings').where('clientUid', '==', uid).get()
+                .then(snap => { this.adminLoyaltyBookings[uid] = snap.docs.map(d => d.data()); })
+                .catch(err => { console.error('Firestore: vendég foglalásai', err); this.adminLoyaltyBookings[uid] = 'error'; })
+                .finally(() => this.renderAdminLists());
+        }
+        this.renderAdminLists();
+    },
+
+    adminLoyaltyPanelHTML: function(u) {
+        const l = this.normalizeLoyalty(u.loyalty);
+        const esc = s => this.escapeHTML(s);
+        const bk = this.adminLoyaltyBookings[u.id];
+        let elig = '';
+        if (bk === 'loading') elig = 'Jogosultság számítása…';
+        else if (bk === 'error') elig = 'A jogosultság nem számolható (foglalások nem tölthetők be).';
+        else if (Array.isArray(bk)) {
+            const e = this.computeLoyaltyEligibility(bk, this.currentTime());
+            elig = !e.programStarted ? 'A program 2027. január 1-től számol.'
+                : e.eligible ? '<strong>Jogosult</strong> a kártyára (3 egymást követő hónap, havi 2+ alkalom).'
+                : `Jogosultság: ${e.streak} / ${e.needMonths} hónap · ebben a hónapban ${e.thisMonth} / ${e.needPerMonth} alkalom.`;
+        }
+        const label = { activate: 'Aktiválva', deactivate: 'Deaktiválva', stamp: '+1 aláírás', unstamp: '−1 aláírás', restart: 'Új kártya' };
+        const hist = l.history.slice(-4).reverse().map(h => {
+            const d = new Date(h.at);
+            const when = isNaN(d) ? '' : d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
+            return `<li><span>${esc(when)}</span>${esc(label[h.type] || h.type)}${h.type === 'stamp' || h.type === 'unstamp' ? ` <em>(${h.stamps}/${this.LOYALTY_SLOTS})</em>` : ''}</li>`;
+        }).join('');
+        const reward = l.active && this.LOYALTY_REWARDS[l.stamps]
+            ? `<p class="admin-loyalty-reward">${l.stamps}. alkalom: <strong>${this.LOYALTY_REWARDS[l.stamps]}</strong> jár.</p>` : '';
+        let actions;
+        if (!l.active) {
+            actions = `<button type="button" class="admin-act admin-act--primary" data-loy="activate">Kártya aktiválása</button>`;
+        } else {
+            actions = `<button type="button" class="admin-act" data-loy="unstamp" ${l.stamps ? '' : 'disabled'} aria-label="Egy aláírás visszavonása">−1</button>
+                ${l.stamps >= this.LOYALTY_SLOTS
+                    ? `<button type="button" class="admin-act admin-act--primary" data-loy="restart">50% beváltva, új kártya</button>`
+                    : `<button type="button" class="admin-act admin-act--primary" data-loy="stamp">+1 aláírás</button>`}
+                <button type="button" class="admin-act admin-act--danger" data-loy="deactivate">Deaktiválás</button>`;
+        }
+        return `<div class="admin-loyalty-panel">
+            <div class="admin-loyalty-head">
+                <span class="admin-loyalty-pill ${l.active ? 'is-on' : ''}">${l.active ? 'Aktív' : 'Inaktív'}</span>
+                ${l.active ? `<span class="admin-loyalty-count">${l.stamps} / ${this.LOYALTY_SLOTS} aláírás · ${l.cards + 1}. kártya</span>` : ''}
+            </div>
+            <div class="admin-loyalty-stamps${l.active ? '' : ' is-off'}">${this.loyaltyStampsHTML(l.active ? l.stamps : 0, { noTags: true })}</div>
+            ${reward}
+            ${elig ? `<p class="admin-loyalty-elig">${elig}</p>` : ''}
+            <div class="admin-loyalty-actions">${actions}</div>
+            ${hist ? `<ul class="admin-loyalty-hist">${hist}</ul>` : ''}
+        </div>`;
+    },
+
+    adminLoyaltyAction: async function(uid, action) {
+        if (action === 'deactivate' && !confirm('Biztosan deaktiválod a kártyát? Az aláírások megmaradnak.')) return;
+        if (action === 'restart' && !confirm('Beváltotta az 50%-os kedvezményt? Új, üres kártya indul.')) return;
+        const ref = db.collection('users').doc(uid);
+        const msg = { activate: 'Kártya aktiválva.', deactivate: 'Kártya deaktiválva.', stamp: 'Aláírás jóváírva.', unstamp: 'Aláírás visszavonva.', restart: 'Új kártya indult.' };
+        try {
+            let changed = false;
+            await db.runTransaction(async tx => {
+                const snap = await tx.get(ref);
+                if (!snap.exists) throw new Error('A felhasználó nem található.');
+                const next = this.applyLoyaltyAction(snap.data().loyalty, action, new Date().toISOString());
+                if (!next) return;
+                changed = true;
+                tx.update(ref, { loyalty: next });
+            });
+            if (changed) this.showNotification(msg[action] || 'Mentve.', 'success');
+        } catch (error) {
+            console.error('Priority Card mentése', error);
+            this.showNotification('A kártya mentése sikertelen.', 'error');
+        }
     },
     // ===== HŰSÉGKÁRTYA VÉGE =====
 
@@ -2838,7 +3092,9 @@ sendBulkEmail: function() {
 
             visibleUsers.forEach(u => {
                 const div = document.createElement('div');
-                div.className = 'dashboard-item admin-row is-ok';
+                const loy = this.normalizeLoyalty(u.loyalty);
+                const open = this.adminLoyaltyOpen === u.id;
+                div.className = 'dashboard-item admin-row is-ok' + (open ? ' is-loyalty-open' : '');
                 const phone = String(u.phone || '').replace(/[^+0-9]/g, '');
                 div.innerHTML = `
                     <div class="admin-row-main">
@@ -2846,9 +3102,13 @@ sendBulkEmail: function() {
                         <span class="admin-row-sub">${[u.insta ? app.escapeHTML(u.insta) : '', phone ? `<a href="tel:${phone}">${app.escapeHTML(u.phone)}</a>` : ''].filter(Boolean).join(' · ')}</span>
                     </div>
                     <div class="admin-row-actions">
+                        <button type="button" class="admin-act admin-loyalty-btn${loy.active ? ' is-on' : ''}" data-loyalty aria-expanded="${open}">${loy.active ? `Kártya · ${loy.stamps}/${this.LOYALTY_SLOTS}` : 'Kártya'}</button>
                         <button type="button" class="admin-act" data-book>Foglalás</button>
                         <button type="button" class="admin-act admin-act--danger" data-delete>Törlés</button>
-                    </div>`;
+                    </div>
+                    ${open ? this.adminLoyaltyPanelHTML(u) : ''}`;
+                div.querySelector('[data-loyalty]').onclick = () => this.toggleAdminLoyalty(u.id);
+                div.querySelectorAll('[data-loy]').forEach(btn => { btn.onclick = () => this.adminLoyaltyAction(u.id, btn.dataset.loy); });
                 div.querySelector('[data-book]').onclick = () => this.openAdminSheet('guest', { guestId: u.id });
                 div.querySelector('[data-delete]').onclick = () => this.deleteUser(u.id);
                 approvedList.appendChild(div);

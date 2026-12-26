@@ -70,3 +70,44 @@ test('falls back to duration when end is missing and advances tiers every 10 vis
     assert.equal(top.nextTier, null);
     assert.equal(top.stampsFilled, top.stampSize);
 });
+
+test('Priority Card: eligibility needs 3 consecutive months with 2+ visits from 2027-01-01', () => {
+    const app = loadApp();
+    const visits = (...dates) => dates.map(d => b(d, '10:00', '10:30'));
+    // Indulás előtt
+    let e = app.computeLoyaltyEligibility(visits('2026-10-01', '2026-10-05'), now);
+    assert.equal(e.programStarted, false);
+    assert.equal(e.eligible, false);
+    // 2026-os látogatások nem számítanak, jan+feb megvan, márciusban 1 (folyamatban)
+    e = app.computeLoyaltyEligibility(visits('2026-12-01', '2026-12-02', '2027-01-03', '2027-01-20', '2027-02-02', '2027-02-25', '2027-03-04'), new Date('2027-03-10T12:00:00'));
+    assert.equal(e.eligible, false);
+    assert.equal(e.streak, 2);
+    assert.equal(e.thisMonth, 1);
+    // Harmadik hónap teljesítve
+    e = app.computeLoyaltyEligibility(visits('2027-01-03', '2027-01-20', '2027-02-02', '2027-02-25', '2027-03-04', '2027-03-08'), new Date('2027-03-10T12:00:00'));
+    assert.equal(e.eligible, true);
+    assert.equal(e.streak, 3);
+    // Kimaradt hónap megszakítja a sorozatot
+    e = app.computeLoyaltyEligibility(visits('2027-01-03', '2027-01-20', '2027-03-02', '2027-03-25', '2027-04-02', '2027-04-05'), new Date('2027-04-20T12:00:00'));
+    assert.equal(e.eligible, false);
+    assert.equal(e.streak, 2);
+});
+
+test('Priority Card: admin actions keep stamps between 0 and 10 and restart the card', () => {
+    const app = loadApp();
+    const at = '2027-01-05T10:00:00.000Z';
+    assert.equal(app.applyLoyaltyAction(undefined, 'stamp', at), null); // inaktív kártyára nem jár
+    let l = app.applyLoyaltyAction(undefined, 'activate', at);
+    assert.equal(l.active, true);
+    assert.equal(l.activatedAt, at);
+    for (let i = 0; i < 12; i++) l = app.applyLoyaltyAction(l, 'stamp', at) || l;
+    assert.equal(l.stamps, 10);
+    assert.equal(app.applyLoyaltyAction(l, 'stamp', at), null);
+    l = app.applyLoyaltyAction(l, 'restart', at);
+    assert.equal(l.stamps, 0);
+    assert.equal(l.cards, 1);
+    assert.equal(app.applyLoyaltyAction(l, 'unstamp', at), null);
+    l = app.applyLoyaltyAction(l, 'deactivate', at);
+    assert.equal(l.active, false);
+    assert.ok(l.history.length <= 20);
+});
