@@ -589,12 +589,15 @@ const app = {
                                         this.renderHeroBookings(); 
                                         this.checkPendingReviews();
                                     }
+                                    this.myAppointmentsLoaded = true;
+                                    this.renderLoyaltyCard();
                                 }, (error) => {
                                     console.error("Firestore: saját foglalások", error);
                                     if (firebase.auth().currentUser?.uid !== user.uid) return;
                                     this.myAppointments = [];
                                     this.myAppointmentsError = true;
                                     this.renderHeroBookings();
+                                    this.renderLoyaltyCard();
                                 });
                                 
                                 if (!document.getElementById('view-home').classList.contains('hidden')) {
@@ -731,6 +734,215 @@ const app = {
         });
         container.classList.remove('hidden');
     },
+
+    // ===== HŰSÉGKÁRTYA =====
+    // Szintek: 10 alkalmanként egy szinttel feljebb (jutalom nélkül, csak elismerés)
+    loyaltyTiers: [
+        { min: 0, name: 'Bronz' },
+        { min: 10, name: 'Ezüst' },
+        { min: 20, name: 'Arany' },
+        { min: 30, name: 'Platina' }
+    ],
+
+    // Tiszta függvény: a saját foglalásokból számolt statisztika.
+    // Látogatás = már véget ért, nem lemondott foglalás. A lemondott foglalás
+    // általában törlődik; a status/bwnetStatus mezőt csak óvatosságból nézzük.
+    computeLoyaltyStats: function(bookings, now) {
+        now = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+        const cancelled = /^(cancel+ed|deleted|rejected|no_?show)$/i;
+        const parse = (date, time) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) || !/^\d{1,2}:\d{2}$/.test(String(time || ''))) return null;
+            const d = new Date(`${date}T${String(time).padStart(5, '0')}:00`);
+            return isNaN(d) ? null : d;
+        };
+        const items = (Array.isArray(bookings) ? bookings : [])
+            .filter(b => b && !cancelled.test(String(b.status || '')) && !cancelled.test(String(b.bwnetStatus || '')))
+            .map(b => {
+                const start = parse(b.date, b.start);
+                if (!start) return null;
+                const end = parse(b.date, b.end) || new Date(start.getTime() + (Number(b.duration) || 0) * 60000);
+                return { b, start, end };
+            })
+            .filter(Boolean)
+            .sort((x, y) => x.start - y.start);
+
+        const visits = items.filter(i => i.end <= now);
+        const upcoming = items.filter(i => i.start > now);
+        const twoMonthsAgo = new Date(now.getTime());
+        twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+
+        const mode = values => {
+            const counts = new Map();
+            values.forEach(v => { if (v) counts.set(v, (counts.get(v) || 0) + 1); });
+            let best = null, bestCount = 0;
+            counts.forEach((c, v) => { if (c > bestCount) { best = v; bestCount = c; } });
+            return best ? { name: best, count: bestCount } : null;
+        };
+        const serviceNames = visits.flatMap(i => String(i.b.services || '')
+            .split(',').map(s => s.trim()).filter(Boolean));
+
+        const total = visits.length;
+        const tiers = this.loyaltyTiers;
+        let tierIndex = 0;
+        tiers.forEach((t, i) => { if (total >= t.min) tierIndex = i; });
+        const tier = tiers[tierIndex];
+        const nextTier = tiers[tierIndex + 1] || null;
+        const stampSize = nextTier ? nextTier.min - tier.min : 10;
+        const stampsFilled = nextTier ? total - tier.min : stampSize;
+
+        let avgIntervalDays = null;
+        if (visits.length >= 2) {
+            const span = visits[visits.length - 1].start - visits[0].start;
+            avgIntervalDays = Math.round(span / (visits.length - 1) / 86400000);
+        }
+        const pick = i => i ? { date: i.b.date, start: i.b.start, end: i.b.end || '', location: i.b.location || '', services: i.b.services || '' } : null;
+
+        return {
+            totalVisits: total,
+            visitsLast2Months: visits.filter(i => i.start >= twoMonthsAgo).length,
+            lastVisit: pick(visits[visits.length - 1]),
+            firstVisit: pick(visits[0]),
+            nextBooking: pick(upcoming[0]),
+            upcomingCount: upcoming.length,
+            favouriteLocation: mode(visits.map(i => i.b.location)),
+            topService: mode(serviceNames),
+            avgIntervalDays,
+            tier: tier.name,
+            nextTier: nextTier ? nextTier.name : null,
+            visitsToNextTier: nextTier ? nextTier.min - total : 0,
+            stampSize,
+            stampsFilled
+        };
+    },
+
+    showLoyalty: function() {
+        if (!this.activeUser) {
+            this.showUserLogin();
+            this.showNotification('A hűségkártyád megtekintéséhez jelentkezz be!', 'success');
+            return;
+        }
+        this.showView('view-loyalty');
+        this.renderLoyaltyCard();
+    },
+
+    loyaltyDate: function(iso, withWeekday) {
+        if (!iso) return '';
+        const d = new Date(iso + 'T00:00:00');
+        if (isNaN(d)) return String(iso);
+        const opts = { year: 'numeric', month: 'long', day: 'numeric' };
+        if (withWeekday) opts.weekday = 'long';
+        return d.toLocaleDateString('hu-HU', opts);
+    },
+
+    loyaltyMemberSince: function() {
+        const c = this.activeUser && this.activeUser.createdAt;
+        let d = null;
+        if (c && typeof c.toDate === 'function') d = c.toDate();
+        else if (c && typeof c.seconds === 'number') d = new Date(c.seconds * 1000);
+        else if (c) d = new Date(c);
+        if (!d || isNaN(d)) {
+            const meta = typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.metadata;
+            if (meta && meta.creationTime) d = new Date(meta.creationTime);
+        }
+        return d && !isNaN(d) ? d.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' }) : '';
+    },
+
+    renderLoyaltyCard: function() {
+        if (typeof document === 'undefined') return;
+        const root = document.getElementById('loyalty-root');
+        if (!root || !root.classList) return;
+        const view = document.getElementById('view-loyalty');
+        if (view && view.classList.contains('hidden') && !this.loyaltyForceRender) return;
+        const esc = s => this.escapeHTML(s);
+
+        if (!this.activeUser) {
+            root.innerHTML = `<div class="loyalty-empty"><p>Jelentkezz be a hűségkártyád megtekintéséhez.</p>
+                <button type="button" class="btn" onclick="app.showUserLogin()">Bejelentkezés</button></div>`;
+            return;
+        }
+        const name = esc(this.activeUser.name || 'Vendég');
+        const since = this.loyaltyMemberSince();
+        const loading = !this.myAppointmentsLoaded && !this.myAppointmentsError;
+        const s = this.computeLoyaltyStats(this.myAppointments || [], this.currentTime());
+        const tierClass = 'loyalty-tier--' + s.tier.toLowerCase();
+
+        let stamps = '';
+        for (let i = 0; i < s.stampSize; i++) {
+            const on = !loading && i < s.stampsFilled;
+            stamps += `<span class="loyalty-stamp${on ? ' is-on' : ''}" aria-hidden="true">${on
+                ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
+                : `<span>${i + 1}</span>`}</span>`;
+        }
+        const progressText = loading ? '&nbsp;'
+            : s.nextTier
+                ? `Még <strong>${s.visitsToNextTier}</strong> alkalom ${/^[aáeéiíoóöőuúüű]/i.test(s.nextTier) ? 'az' : 'a'} <strong>${esc(s.nextTier)}</strong> szintig`
+                : 'Elérted a legmagasabb szintet – köszönöm a hűséged!';
+
+        const card = `
+            <div class="loyalty-card ${tierClass}${loading ? ' is-loading' : ''}" role="group" aria-label="Chrissors hűségkártya">
+                <div class="loyalty-card-shine" aria-hidden="true"></div>
+                <div class="loyalty-card-top">
+                    <div class="loyalty-brand">
+                        <img src="kepek/opt/logo-128.webp" alt="" width="40" height="40" class="loyalty-logo">
+                        <div>
+                            <span class="loyalty-brand-name">CHRISSORS</span>
+                            <span class="loyalty-brand-sub">Hűségkártya</span>
+                        </div>
+                    </div>
+                    <span class="loyalty-tier-badge">${loading ? '<span class="loyalty-skel loyalty-skel--badge"></span>' : esc(s.tier) + ' tag'}</span>
+                </div>
+                <div class="loyalty-card-mid">
+                    <div class="loyalty-big">
+                        <span class="loyalty-big-num">${loading ? '<span class="loyalty-skel loyalty-skel--num"></span>' : s.visitsLast2Months}</span>
+                        <span class="loyalty-big-label">látogatás az elmúlt<br>2 hónapban</span>
+                    </div>
+                    <div class="loyalty-stamps" role="img" aria-label="${loading ? 'Betöltés' : `${s.stampsFilled} / ${s.stampSize} pecsét`}">${stamps}</div>
+                    <p class="loyalty-progress-text">${progressText}</p>
+                </div>
+                <div class="loyalty-card-bottom">
+                    <div>
+                        <span class="loyalty-label">Tag neve</span>
+                        <span class="loyalty-member">${name}</span>
+                    </div>
+                    ${since ? `<div class="loyalty-since"><span class="loyalty-label">Tag óta</span><span>${esc(since)}</span></div>` : ''}
+                </div>
+            </div>`;
+
+        let details;
+        if (this.myAppointmentsError) {
+            details = '<p class="loyalty-error">Nem sikerült betölteni a látogatásaidat. Próbáld újra később.</p>';
+        } else if (loading) {
+            details = `<div class="loyalty-grid">${'<div class="loyalty-tile"><span class="loyalty-skel loyalty-skel--line"></span><span class="loyalty-skel loyalty-skel--val"></span></div>'.repeat(4)}</div>`;
+        } else {
+            const next = s.nextBooking;
+            const nextHtml = next
+                ? `<div class="loyalty-next">
+                        <span class="loyalty-label">Következő időpontod</span>
+                        <strong class="loyalty-next-date">${esc(this.loyaltyDate(next.date, true))}</strong>
+                        <span class="loyalty-next-meta">${esc(next.start)}${next.end ? '–' + esc(next.end) : ''} · ${esc(next.location)}</span>
+                        ${next.services ? `<span class="loyalty-next-meta">${esc(next.services)}</span>` : ''}
+                   </div>`
+                : `<div class="loyalty-next loyalty-next--none">
+                        <span class="loyalty-label">Következő időpontod</span>
+                        <span class="loyalty-next-meta">Jelenleg nincs foglalásod.</span>
+                        <button type="button" class="btn loyalty-book-btn" onclick="app.showHome(); app.goToBooking();">Időpontot foglalok</button>
+                   </div>`;
+            const tile = (label, value, hint) => `<div class="loyalty-tile"><span class="loyalty-label">${label}</span>
+                <span class="loyalty-tile-val">${value}</span>${hint ? `<span class="loyalty-tile-hint">${hint}</span>` : ''}</div>`;
+            const tiles = s.totalVisits === 0
+                ? `<div class="loyalty-empty loyalty-empty--inline"><p><strong>Még nincs lezárt látogatásod.</strong><br>Az első hajvágás után itt gyűlnek a pecsétjeid és a statisztikáid.</p></div>`
+                : `<div class="loyalty-grid">
+                    ${tile('Összes látogatás', s.totalVisits, s.firstVisit ? 'Első: ' + esc(this.loyaltyDate(s.firstVisit.date)) : '')}
+                    ${tile('Legutóbbi látogatás', esc(this.loyaltyDate(s.lastVisit.date)), esc(s.lastVisit.location))}
+                    ${s.favouriteLocation ? tile('Kedvenc helyszín', esc(s.favouriteLocation.name), s.favouriteLocation.count + ' alkalom') : ''}
+                    ${s.topService ? tile('Leggyakoribb szolgáltatás', esc(s.topService.name), s.topService.count + ' alkalom') : ''}
+                    ${s.avgIntervalDays != null ? tile('Átlagos gyakoriság', s.avgIntervalDays + ' naponta', 'két látogatás között') : ''}
+                   </div>`;
+            details = nextHtml + tiles;
+        }
+        root.innerHTML = card + `<div class="loyalty-details">${details}</div>`;
+    },
+    // ===== HŰSÉGKÁRTYA VÉGE =====
 
     logoutUser: function() {
         firebase.auth().signOut().then(() => {

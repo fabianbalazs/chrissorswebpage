@@ -43,6 +43,8 @@
             <a class="nav-link" onclick="smoothScrollTo('gallery-ribbon')">Galéria</a>
             <a class="nav-link" href="arak.html">Árlista</a>
             <a class="nav-link" onclick="smoothScrollTo('faq-section')">GY.I.K</a>
+            <a class="nav-link nav-user-only loyalty-nav-link" onclick="app.showLoyalty()">Hűségkártya</a>
+            <a class="nav-link nav-user-only" onclick="app.logoutUser()">Kijelentkezés</a>
 
             <div class="nav-dropdown">
                 <button type="button" class="nav-link nav-link--drop" id="services-nav-btn" onclick="toggleServicesNav(event)">
@@ -501,6 +503,20 @@
             </div>
         </main>
     </div>
+
+    <!-- ===== HŰSÉGKÁRTYA ===== -->
+    <div id="view-loyalty" class="hidden">
+        <main class="loyalty-page" aria-labelledby="loyalty-title">
+            <button type="button" class="loyalty-back" onclick="app.showHome()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg><span>Főoldal</span></button>
+            <div class="loyalty-head">
+                <span class="loyalty-eyebrow">Saját fiók</span>
+                <h1 id="loyalty-title" class="loyalty-title">Hűségkártyám</h1>
+                <p class="loyalty-sub">Minden lezárt látogatás egy pecsét. 10 pecsétenként egy szinttel feljebb lépsz.</p>
+            </div>
+            <div id="loyalty-root" aria-live="polite"></div>
+        </main>
+    </div>
+    <!-- ===== HŰSÉGKÁRTYA VÉGE ===== -->
 
     <div id="view-register" class="hidden">
         <div class="form-box">

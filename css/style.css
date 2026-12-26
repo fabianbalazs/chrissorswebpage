@@ -2926,6 +2926,269 @@ a, button, .nav-link, .form-link, .back-link, .day-card, .calendar-day, [onclick
     .salon-map { height: 200px; }
 }
 
+/* ===== HŰSÉGKÁRTYA ===== */
+.loyalty-page {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    padding: clamp(104px, 15vh, 150px) 16px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+.loyalty-head { text-align: center; }
+.loyalty-eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+.loyalty-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 6vw, 2.3rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--light);
+}
+.loyalty-sub { color: var(--text-gray); font-size: 0.9rem; margin-top: 8px; line-height: 1.5; }
+
+/* A kártya */
+.loyalty-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 22px;
+    padding: clamp(18px, 5vw, 28px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(16px, 4vw, 22px);
+    color: var(--light);
+    background:
+        radial-gradient(120% 90% at 100% 0%, rgba(212,175,55,0.22), transparent 55%),
+        radial-gradient(90% 70% at 0% 100%, rgba(243,215,136,0.10), transparent 60%),
+        linear-gradient(150deg, #1d1b17 0%, #0f0f10 55%, #16140f 100%);
+    border: 1px solid rgba(212,175,55,0.38);
+    box-shadow:
+        0 24px 60px rgba(0,0,0,0.55),
+        0 0 0 1px rgba(255,255,255,0.03) inset,
+        0 1px 0 rgba(243,215,136,0.25) inset;
+}
+.loyalty-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.07;
+    background-image: repeating-linear-gradient(135deg, var(--primary-2) 0 1px, transparent 1px 11px);
+    pointer-events: none;
+}
+.loyalty-card-shine {
+    position: absolute;
+    top: -60%;
+    left: -40%;
+    width: 60%;
+    height: 220%;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.07), transparent);
+    transform: rotate(18deg);
+    animation: loyalty-shine 7s ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes loyalty-shine {
+    0%, 60% { left: -60%; }
+    100% { left: 130%; }
+}
+.loyalty-card-top, .loyalty-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.loyalty-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.loyalty-logo {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: 0 0 0 1px rgba(212,175,55,0.45), 0 4px 14px rgba(0,0,0,0.5);
+}
+.loyalty-brand-name {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 3px;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, var(--primary-2), var(--primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.loyalty-brand-sub {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-gray);
+}
+.loyalty-tier-badge {
+    flex: none;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: #0a0a0a;
+    background: linear-gradient(135deg, var(--primary-2), var(--primary));
+    box-shadow: 0 4px 14px rgba(212,175,55,0.3);
+}
+.loyalty-tier--bronz .loyalty-tier-badge { background: linear-gradient(135deg, #e7b98a, #b57a45); }
+.loyalty-tier--ezüst .loyalty-tier-badge { background: linear-gradient(135deg, #f1f1f1, #a9adb3); }
+.loyalty-tier--platina .loyalty-tier-badge { background: linear-gradient(135deg, #ffffff, #c9d3dc 50%, #8fa0ae); }
+.loyalty-card.is-loading .loyalty-tier-badge { background: rgba(255,255,255,0.06); box-shadow: none; }
+
+.loyalty-card-mid { display: flex; flex-direction: column; gap: 14px; }
+.loyalty-big { display: flex; align-items: center; gap: 14px; }
+.loyalty-big-num {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 14vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(160deg, #fff6d6, var(--primary-2) 40%, var(--primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    min-width: 0.6em;
+}
+.loyalty-big-label {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: #cfcfcf;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.loyalty-stamps {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: clamp(6px, 2vw, 10px);
+}
+.loyalty-stamp {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.28);
+    border: 1px dashed rgba(212,175,55,0.35);
+    background: rgba(255,255,255,0.02);
+    max-width: 54px;
+    width: 100%;
+    justify-self: center;
+}
+.loyalty-stamp.is-on {
+    border: 1px solid rgba(243,215,136,0.9);
+    color: #0a0a0a;
+    background: radial-gradient(circle at 35% 30%, #fff1c2, var(--primary-2) 45%, var(--primary));
+    box-shadow: 0 0 14px rgba(212,175,55,0.35), 0 0 0 3px rgba(212,175,55,0.12);
+    animation: loyalty-pop 0.5s var(--ease-out) both;
+}
+@keyframes loyalty-pop {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.loyalty-progress-text { font-size: 0.85rem; color: #d8d8d8; min-height: 1.2em; }
+.loyalty-progress-text strong { color: var(--primary-2); }
+.loyalty-card-bottom {
+    align-items: flex-end;
+    padding-top: 14px;
+    border-top: 1px solid rgba(212,175,55,0.18);
+}
+.loyalty-card-bottom > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.loyalty-member {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.loyalty-since { text-align: right; font-size: 0.85rem; color: #d8d8d8; flex: none; }
+.loyalty-label {
+    display: block;
+    font-size: 0.66rem;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--text-gray);
+}
+
+#loyalty-root { display: flex; flex-direction: column; gap: 16px; }
+/* Részletek a kártya alatt */
+.loyalty-details { display: flex; flex-direction: column; gap: 12px; }
+.loyalty-next, .loyalty-tile, .loyalty-empty, .loyalty-error {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 16px 18px;
+}
+.loyalty-next {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-color: rgba(212,175,55,0.3);
+    background: linear-gradient(135deg, rgba(212,175,55,0.08), rgba(255,255,255,0.02));
+}
+.loyalty-next-date { font-size: 1.05rem; color: var(--light); }
+.loyalty-next-meta { font-size: 0.88rem; color: #cfcfcf; }
+.loyalty-next--none { background: rgba(255,255,255,0.025); border-color: rgba(255,255,255,0.08); }
+.loyalty-book-btn { align-self: flex-start; margin-top: 10px; padding: 11px 22px; font-size: 0.82rem; }
+.loyalty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.loyalty-tile { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.loyalty-tile-val {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--light);
+    overflow-wrap: anywhere;
+}
+.loyalty-tile-hint { font-size: 0.78rem; color: var(--text-gray); }
+.loyalty-empty { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; color: #cfcfcf; line-height: 1.55; }
+.loyalty-empty strong { color: var(--primary-2); }
+.loyalty-error { color: var(--danger); text-align: center; }
+
+/* Betöltés (skeleton) */
+.loyalty-skel {
+    display: block;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.13), rgba(255,255,255,0.05));
+    background-size: 200% 100%;
+    animation: loyalty-skel 1.3s ease-in-out infinite;
+}
+.loyalty-skel--badge { width: 58px; height: 10px; }
+.loyalty-skel--num { width: 1.1em; height: 0.9em; border-radius: 10px; }
+.loyalty-skel--line { width: 55%; height: 9px; }
+.loyalty-skel--val { width: 75%; height: 16px; margin-top: 4px; }
+.loyalty-card.is-loading .loyalty-stamp { animation: loyalty-skel 1.3s ease-in-out infinite; background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.09), rgba(255,255,255,0.03)); background-size: 200% 100%; color: transparent; }
+@keyframes loyalty-skel {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+@media (min-width: 720px) {
+    .loyalty-page { width: min(100%, 880px); display: grid; grid-template-columns: 1fr; }
+    #loyalty-root { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+}
+@media (max-width: 380px) {
+    .loyalty-grid { grid-template-columns: 1fr; }
+    .loyalty-big-label { font-size: 0.74rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .loyalty-card-shine, .loyalty-skel, .loyalty-stamp.is-on, .loyalty-card.is-loading .loyalty-stamp { animation: none; }
+}
+/* ===== HŰSÉGKÁRTYA VÉGE ===== */
+
 /* ===== USER UI POLISH ===== */
 /* Egységes, letisztult felhasználói felület: térköz-skála, tipográfia, gombok,
    fókuszállapotok, kontraszt (WCAG AA), 44px-es érintési célok. Az admin
@@ -3446,6 +3709,49 @@ footer { padding: 2.5rem 6vw 1.25rem; }
 .price-img { border-radius: 10px; }
 .price-disclaimer { margin-top: 1.25rem; color: var(--text-2); font-size: 0.88rem; }
 /* ===== USER UI POLISH VÉGE ===== */
+
+/* ===== HŰSÉGKÁRTYA: igazítás + vissza gomb ===== */
+.loyalty-back {
+    align-self: flex-start;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px 0 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    color: #d8d8d8;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.loyalty-back svg { transition: transform 0.2s; }
+.loyalty-back:hover, .loyalty-back:focus-visible { border-color: var(--primary); color: var(--primary); background: rgba(212,175,55,0.06); outline: none; }
+.loyalty-back:hover svg { transform: translateX(-3px); }
+@media (min-width: 720px) {
+    /* A kártya és a jobb oldali dobozok mindig pontosan egyforma magasak */
+    #loyalty-root { align-items: stretch; }
+    .loyalty-card { justify-content: space-between; }
+    .loyalty-details { display: flex; flex-direction: column; min-height: 0; }
+    .loyalty-details > .loyalty-grid { flex: 1; grid-auto-rows: auto; align-content: stretch; }
+    .loyalty-details > .loyalty-empty--inline { flex: 1; justify-content: center; }
+    .loyalty-grid > .loyalty-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .loyalty-tile { justify-content: center; padding: 12px 16px; gap: 3px; }
+    .loyalty-tile .loyalty-label { font-size: 0.66rem; letter-spacing: 1.1px; line-height: 1.35; }
+    .loyalty-tile-val { font-size: 1rem; line-height: 1.25; }
+    .loyalty-tile-hint { font-size: 0.76rem; }
+    .loyalty-next { padding: 14px 16px; }
+    .loyalty-next--none { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+    .loyalty-next--none .loyalty-label { flex-basis: 100%; }
+    .loyalty-next--none .loyalty-book-btn { margin-top: 6px; }
+}
+/* ===== HŰSÉGKÁRTYA: igazítás VÉGE ===== */
 
 /* ===== LETISZTÍTÁS: nincs díszcsík, nincs csupa nagybetű ===== */
 /* Díszítő rövid vonalak eltávolítva */
