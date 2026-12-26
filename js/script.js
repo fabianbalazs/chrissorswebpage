@@ -381,6 +381,57 @@ const app = {
         smoothScrollTo('booking-section');
     },
 
+    // ===== SAJÁT URL MINDEN NÉZETNEK (History API) =====
+    ROUTES: {
+        'view-home': '/',
+        'view-user-login': '/bejelentkezes',
+        'view-register': '/regisztracio',
+        'view-forgot-password': '/elfelejtett-jelszo',
+        'view-loyalty': '/prioritycard',
+        'view-dashboard': '/admin',
+        'view-admin-edit-review': '/admin',
+        'view-modify-booking': '/admin',
+        'view-booking-success': '/sikeres-foglalas',
+        'view-review-form': '/ertekeles'
+    },
+
+    // A megjelenített nézethez tartozó URL beállítása (új előzmény-bejegyzéssel, hogy a Vissza gomb működjön)
+    setRoute: function(viewId) {
+        if (this.routing || typeof window === 'undefined' || !window.history) return;
+        const path = this.ROUTES[viewId];
+        if (!path) return;
+        const current = window.location.pathname.replace(/\/+$/, '') || '/';
+        if (current === path) return;
+        try { window.history.pushState({ view: viewId }, '', path); } catch (e) {}
+    },
+
+    // Útvonal → nézet (első betöltés és Vissza/Előre gomb)
+    applyRoute: function(initial) {
+        const path = (window.location.pathname.replace(/\.html$/i, '').replace(/\/+$/, '') || '/').toLowerCase();
+        // Első betöltéskor a főoldal az alapnézet, nincs mit váltani
+        if (initial && (path === '/' || path === '/index')) return;
+        this.routing = true;
+        try {
+            if (path === '/bejelentkezes') this.showUserLogin();
+            else if (path === '/regisztracio') this.showRegister();
+            else if (path === '/elfelejtett-jelszo') this.showForgotPassword();
+            else if (path === '/prioritycard' || path === '/hűségkártya' || path === '/husegkartya') this.showLoyalty();
+            else if (path === '/admin') { if (this.currentAdmin) this.showDashboard(); else this.showUserLogin(); }
+            else if (path === '/' || path === '/index') this.showHome();
+            else this.showHome();
+        } finally {
+            this.routing = false;
+        }
+        // Állapot nélkül nem visszaállítható nézetek (pl. sikeres foglalás) és ismeretlen útvonal: főoldal
+        const visible = document.querySelector('body > div[id^="view-"]:not(.hidden)');
+        const want = visible && this.ROUTES[visible.id];
+        const current = window.location.pathname.replace(/\/+$/, '') || '/';
+        // /admin címen a belépés alatt is /admin marad, hogy belépés után a vezérlőpult jöjjön
+        if (want && want !== current && path !== '/admin') {
+            try { window.history.replaceState({ view: visible.id }, '', want + window.location.hash); } catch (e) {}
+        }
+    },
+
     // Az URL-ből eltávolítja az admin jelölést, hogy frissítéskor ne az admin belépő jöjjön
     clearAdminUrl: function() {
         try {
@@ -701,14 +752,21 @@ const app = {
             }
         });
 
-        const currentPath = window.location.pathname.toLowerCase();
         const currentSearch = window.location.search.toLowerCase();
         const currentHash = window.location.hash.toLowerCase();
-        if (currentPath.includes('/admin') || currentSearch.includes('admin') || currentHash === '#admin') {
-            // Régi admin link: az egységes belépésre visz (az admin ott is belép)
+        if (currentSearch.includes('admin') || currentHash === '#admin') {
+            // Régi admin link (#admin, ?admin): az egységes belépésre visz (az admin ott is belép)
             this.clearAdminUrl();
             if (!this.currentAdmin) this.showUserLogin();
             else this.showDashboard();
+        } else {
+            this.applyRoute(true);
+        }
+        if (typeof window.addEventListener === 'function') {
+            window.addEventListener('popstate', () => {
+                if (typeof setMobileNav === 'function') setMobileNav(false);
+                this.applyRoute();
+            });
         }
     },
 
@@ -1077,7 +1135,7 @@ const app = {
         if (view && view.classList.contains('hidden') && !this.loyaltyForceRender) return;
         const esc = s => this.escapeHTML(s);
         const brand = sub => `<div class="loyalty-brand">
-                <img src="kepek/opt/logo-128.webp" alt="" width="40" height="40" class="loyalty-logo">
+                <img src="/kepek/opt/logo-128.webp" alt="" width="40" height="40" class="loyalty-logo">
                 <div><span class="loyalty-brand-name">CHRISSORS'</span><span class="loyalty-brand-sub">${sub}</span></div>
             </div>`;
 
@@ -1348,6 +1406,7 @@ const app = {
         const wasHidden = home.classList.contains('hidden');
         this.hideAllViews();
         home.classList.remove('hidden');
+        this.setRoute('view-home');
         this.updateAuthUI();
         if (wasHidden) this.scrollTop();
 
@@ -1404,6 +1463,7 @@ const app = {
         document.getElementById('booking-calendar-google').href = this.googleCalendarUrl(booking);
         this.hideAllViews();
         document.getElementById('view-booking-success').classList.remove('hidden');
+        this.setRoute('view-booking-success');
         window.scrollTo({ top: 0, behavior: 'instant' });
         document.getElementById('booking-success-title').focus({ preventScroll: true });
     },
@@ -1468,6 +1528,7 @@ const app = {
     showView: function(id) {
         this.hideAllViews();
         document.getElementById(id).classList.remove('hidden');
+        this.setRoute(id);
         this.scrollTop();
     },
     showRegister: function() { this.showView('view-register'); },
@@ -1484,6 +1545,7 @@ const app = {
         this.hideAllViews(true);
         document.querySelector('header').classList.add('header-hidden');
         document.getElementById('view-dashboard').classList.remove('hidden');
+        this.setRoute('view-dashboard');
         const headerDate = document.getElementById('admin-header-date');
         if (headerDate) {
             const today = this.currentTime().toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' });
@@ -2294,6 +2356,7 @@ const app = {
         this.toggleDrawer();
         this.hideAllViews();
         document.getElementById('view-review-form').classList.remove('hidden');
+        this.setRoute('view-review-form');
     },
 
     setRating: function(rating) {
@@ -2658,6 +2721,7 @@ const app = {
 
         this.hideAllViews(true);
         document.getElementById('view-admin-edit-review').classList.remove('hidden');
+        this.setRoute('view-admin-edit-review');
     },
 
     cancelAdminEditReview: function() {
@@ -2690,6 +2754,7 @@ const app = {
         document.getElementById('mod-note').value = b.clientNote || '';
         this.hideAllViews(true);
         document.getElementById('view-modify-booking').classList.remove('hidden');
+        this.setRoute('view-modify-booking');
     },
 
     cancelModification: function() {

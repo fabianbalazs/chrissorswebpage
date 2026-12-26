@@ -5275,3 +5275,5 @@ footer::before,
 @media (min-width: 860px) and (max-width: 1199px) {
     body > header .header-wordmark { display: none; }
 }
+/* Priority Card oldal: a fejléc sticky (helyet foglal), ezért elég kis felső térköz */
+.loyalty-page { padding-top: clamp(20px, 4vh, 36px); }
