@@ -13,12 +13,12 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/style.css?v=20261226t">
+    <link rel="stylesheet" href="/css/style.css?v=20261226u">
     <link rel="icon" type="image/webp" href="/kepek/opt/logo-128.webp">
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script defer src="/js/script.js?v=20261226t"></script>
+    <script defer src="/js/script.js?v=20261226u"></script>
 </head>
 <body>
 
@@ -150,10 +150,10 @@
 
     <div id="view-home">
         <div class="hero">
-            <button type="button" class="promo-strip" onclick="app.showLoyalty()">
-                <span class="promo-strip-tag">Újdonság</span>
-                <span class="promo-strip-text" id="promo-strip-text">2027. január 1-től indul a Chrissors' Priority Card VIP program – gyűjtsd az aláírásokat!</span>
-                <span class="promo-strip-more">Részletek <span aria-hidden="true">→</span></span>
+            <button type="button" class="promo-strip" onclick="app.showLoyalty()" aria-label="Újdonság: Chrissors' Priority Card – részletek">
+                <span class="promo-strip-dot" aria-hidden="true"></span>
+                <span class="promo-strip-text"><span class="promo-strip-new">Újdonság</span><span class="promo-strip-name">Priority Card</span><span class="promo-strip-date" id="promo-strip-date"><span class="promo-long">2027. január 1-től</span><span class="promo-short">jan. 1-től</span></span></span>
+                <svg class="promo-strip-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             <span class="hero-eyebrow">Fehérgyarmat · Debrecen</span>
             <img src="/kepek/opt/logo-700.webp" alt="Chrissors logó" class="logo2" width="350" height="350" fetchpriority="high" decoding="async">

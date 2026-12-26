@@ -511,9 +511,9 @@ const app = {
 
     init: async function() {
         // Főoldali Priority Card sáv: indulás után már "Elindult" szöveg
-        const promo = document.getElementById('promo-strip-text');
+        const promo = document.getElementById('promo-strip-date');
         if (promo && Date.now() >= new Date(this.LOYALTY_START + 'T00:00:00').getTime()) {
-            promo.textContent = "Elindult a Chrissors' Priority Card VIP program – gyűjtsd az aláírásokat!";
+            promo.textContent = 'Elindult';
         }
         // A dátumtól független adatok (vélemények, szolgáltatások) azonnal indulnak,
         // nem várják meg a szerveridő lekérését — lassú hálózaton is gyorsan megjelennek.
