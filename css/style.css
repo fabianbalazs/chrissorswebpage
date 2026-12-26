@@ -5277,3 +5277,12 @@ footer::before,
 }
 /* Priority Card oldal: a fejléc sticky (helyet foglal), ezért elég kis felső térköz */
 .loyalty-page { padding-top: clamp(20px, 4vh, 36px); }
+/* Lapozónyilak: éles SVG a karakteres nyíl helyett */
+.nav-btn svg, .lightbox-nav svg { display: block; flex: none; pointer-events: none; }
+.nav-btn, .lightbox-nav { padding: 0; line-height: 0; }
+
+/* Hűségkártya fénycsík: a várakozás a kártyán kívül történik, csak a mozgás látszik */
+@keyframes loyalty-shine {
+    0%, 55% { left: -170%; }
+    100% { left: 170%; }
+}

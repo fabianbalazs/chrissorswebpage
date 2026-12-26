@@ -13,12 +13,12 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap"></noscript>
-    <link rel="stylesheet" href="/css/style.css?v=20261226r">
+    <link rel="stylesheet" href="/css/style.css?v=20261226s">
     <link rel="icon" type="image/webp" href="/kepek/opt/logo-128.webp">
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script defer src="/js/script.js?v=20261226r"></script>
+    <script defer src="/js/script.js?v=20261226s"></script>
 </head>
 <body>
 
@@ -292,13 +292,13 @@
         </div>
 
         <dialog id="lightbox" class="lightbox" aria-label="Galériakép">
-            <button type="button" class="lightbox-nav lightbox-prev" aria-label="Előző kép">&#10094;</button>
+            <button type="button" class="lightbox-nav lightbox-prev" aria-label="Előző kép"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
             <div class="lightbox-content">
                 <button type="button" class="lightbox-close" aria-label="Bezárás" autofocus>&times;</button>
                 <img id="lightbox-img" alt="" decoding="async">
                 <div class="lightbox-counter"><span id="lightbox-cur">1</span> / <span id="lightbox-total">18</span></div>
             </div>
-            <button type="button" class="lightbox-nav lightbox-next" aria-label="Következő kép">&#10095;</button>
+            <button type="button" class="lightbox-nav lightbox-next" aria-label="Következő kép"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
         </dialog>
 
         <div class="stats-section" id="stats-section">
@@ -334,8 +334,8 @@
             </div>
 
             <div class="reviews-nav">
-                <button class="nav-btn prev" onclick="app.scrollReviews(-1)">&#10094;</button>
-                <button class="nav-btn next" onclick="app.scrollReviews(1)">&#10095;</button>
+                <button type="button" class="nav-btn prev" aria-label="Előző vélemény" onclick="app.scrollReviews(-1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                <button type="button" class="nav-btn next" aria-label="Következő vélemény" onclick="app.scrollReviews(1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
             </div>
 
             <div class="gallery-insta-cta">
