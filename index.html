@@ -654,60 +654,145 @@
         </div>
     </div>
 
-    <div id="view-login" class="hidden">
-        <div class="form-box">
-            <h2 class="box-title">Admin Belépés</h2>
-            <div class="form-group">
-                <label>Felhasználónév</label>
-                <input type="text" id="admin-user" placeholder="Felhasználónév">
-            </div>
-            <div class="form-group">
-                <label>Jelszó</label>
-                <input type="password" id="admin-pass" placeholder="Jelszó">
-            </div>
-            <button class="btn" style="width:100%" onclick="app.login()">Belépés</button>
-            <p class="back-link" onclick="app.showHome()">Vissza a főoldalra</p>
-        </div>
-    </div>
-
     <div id="view-dashboard" class="hidden">
-        <div class="container">
+        <div class="admin-topbar">
             <div class="admin-header">
-                <h2 style="color:white;">Adminisztráció</h2>
-                <button class="btn btn-back-outline" onclick="app.logout()">Kilépés</button>
-            </div>
-
-            <!-- ÚJ: Szolgáltatások fül hozzáadva -->
-            <div class="admin-tabs">
-                <button class="tab-btn active" id="tab-manage" onclick="app.switchAdminTab('manage')">Időpontok</button>
-                <button class="tab-btn" id="tab-bookings" onclick="app.switchAdminTab('bookings')">Foglalások</button>
-                <button class="tab-btn" id="tab-services" onclick="app.switchAdminTab('services')">Szolgáltatások</button>
-                <button class="tab-btn" id="tab-pending" onclick="app.switchAdminTab('pending')">Jelentkezések</button>
-                <button class="tab-btn" id="tab-users" onclick="app.switchAdminTab('users')">Vendégek</button>
-                <button class="tab-btn" id="tab-reviews" onclick="app.switchAdminTab('reviews')">Vélemények</button>
-            </div>
-
-            <div id="admin-section-manage">
-                <div class="dashboard-box">
-                    <h3 class="box-header">Munkaidő beállítása</h3>
-                    
-                    <div class="add-slot-grid">
-                        <select id="new-loc">
-                            <option value="Fehérgyarmat">Fehérgyarmat</option>
-                            <option value="Debrecen">Debrecen</option>
-                        </select>
-                        <input type="date" id="new-date">
-                        <input type="time" id="new-start-time" title="Kezdés">
-                        <input type="time" id="new-end-time" title="Befejezés">
-                        <button class="btn" onclick="app.saveSchedule()">Mentés</button>
-                    </div>
-                    <p style="color: var(--text-gray); font-size: 0.85rem; margin: 10px 0 0; font-style: italic;">Add meg, mettől meddig dolgozol az adott napon. A foglalható időpontok ebből 5 perces rácson számolódnak.</p>
+                <div class="admin-header-title">
+                    <h2>Adminisztráció</h2>
+                    <p class="admin-header-date" id="admin-header-date"></p>
                 </div>
-                <h3 style="margin-bottom:10px;">Munkaidő és foglalások</h3>
-                <div class="calendar-header">
-                    <button class="btn-outline" aria-label="Előző hónap" onclick="app.changeMonth(-1)">&#10094;</button>
-                    <h3 id="manage-month-label" style="color:var(--primary); text-align:center;"></h3>
-                    <button class="btn-outline" aria-label="Következő hónap" onclick="app.changeMonth(1)">&#10095;</button>
+                <button type="button" class="admin-logout" aria-label="Kilépés" onclick="app.logout()">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 16l4-4-4-4M14 12H4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>Kilépés</span>
+                </button>
+            </div>
+        </div>
+
+        <nav class="admin-tabs-bar" aria-label="Admin menü">
+            <div class="admin-tabs" role="tablist" aria-label="Admin menü">
+                <button class="tab-btn active" id="tab-bookings" role="tab" aria-selected="true" onclick="app.switchAdminTab('bookings')">Naptár</button>
+                <button class="tab-btn" id="tab-manage" role="tab" aria-selected="false" onclick="app.switchAdminTab('manage')">Munkaidő</button>
+                <button class="tab-btn" id="tab-pending" role="tab" aria-selected="false" onclick="app.switchAdminTab('pending')">Jelentkezések <span class="tab-badge hidden" id="tab-badge-pending">0</span></button>
+                <button class="tab-btn" id="tab-users" role="tab" aria-selected="false" onclick="app.switchAdminTab('users')">Vendégek</button>
+                <button class="tab-btn" id="tab-reviews" role="tab" aria-selected="false" onclick="app.switchAdminTab('reviews')">Vélemények <span class="tab-badge hidden" id="tab-badge-reviews">0</span></button>
+                <button class="tab-btn" id="tab-services" role="tab" aria-selected="false" onclick="app.switchAdminTab('services')">Szolgáltatások</button>
+            </div>
+        </nav>
+
+        <div class="container admin-container">
+            <!-- Saját idő: egy koppintással blokkol, vagy részletes beállítás -->
+            <section class="admin-quickbar" aria-label="Saját idő">
+                <button type="button" id="btn-admin-quick" class="admin-quick-btn" onclick="app.quickBlock()">
+                    <span class="admin-quick-text">
+                        <span class="admin-eyebrow">Saját idő · egy koppintás</span>
+                        <strong>Gyors blokk magamnak</strong>
+                        <small id="admin-quick-sub">Következő szabad időpont…</small>
+                    </span>
+                    <span class="admin-quick-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M13 2.5L5 13.5h6.5L10.5 21.5 19 10.5h-6.5L13 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                    </span>
+                </button>
+                <button type="button" class="admin-new-btn" aria-label="Új bejegyzés" onclick="app.openAdminSheet('block')">
+                    <span class="admin-new-plus" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </span>
+                    <span class="admin-new-text">
+                        <strong>Új bejegyzés</strong>
+                        <small>Elfoglaltság, vendég vagy munkaidő</small>
+                    </span>
+                </button>
+            </section>
+
+            <div id="admin-section-bookings">
+                <div class="calendar-layout">
+                    <div class="calendar-wrapper">
+                        <div class="calendar-header">
+                            <button type="button" class="admin-icon-btn" aria-label="Előző hónap" onclick="app.changeMonth(-1)">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <h3 id="calendar-month-label" class="admin-month-label"></h3>
+                            <button type="button" class="admin-icon-btn" aria-label="Következő hónap" onclick="app.changeMonth(1)">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                        </div>
+                        <div class="calendar-weekdays" aria-hidden="true">
+                            <div>H</div><div>K</div><div>Sz</div><div>Cs</div><div>P</div><div>Sz</div><div>V</div>
+                        </div>
+                        <div id="admin-calendar-grid" class="calendar-days-grid"></div>
+                        <p id="admin-bookings-status" class="admin-status" role="status"></p>
+                        <div class="admin-legend" aria-hidden="true">
+                            <span><i class="lg lg-work"></i>Munkanap</span>
+                            <span><i class="lg lg-book"></i>Foglalás</span>
+                            <span><i class="lg lg-block"></i>Saját idő</span>
+                        </div>
+                    </div>
+
+                    <div id="calendar-day-details" class="details-sidebar hidden">
+                        <div class="admin-day-details-head">
+                            <span class="admin-eyebrow">Kiválasztott nap</span>
+                            <h3 id="selected-date-label"></h3>
+                            <p id="selected-date-hours" class="admin-row-sub"></p>
+                        </div>
+
+                        <div class="admin-seg admin-seg--text admin-day-locs">
+                            <button type="button" class="loc-btn active" id="btn-cal-feher" onclick="app.selectCalendarLocation('Fehérgyarmat')">Fehérgyarmat</button>
+                            <button type="button" class="loc-btn" id="btn-cal-debrecen" onclick="app.selectCalendarLocation('Debrecen')">Debrecen</button>
+                        </div>
+
+                        <div class="admin-day-actions">
+                            <button type="button" class="admin-act admin-act--primary" onclick="app.openAdminSheet('block', { date: app.currentSelectedDateStr, location: app.calendarLocation })">Idő blokkolása</button>
+                            <button type="button" class="admin-act" onclick="app.openAdminSheet('guest', { date: app.currentSelectedDateStr, location: app.calendarLocation })">Vendég foglalása</button>
+                        </div>
+
+                        <div id="day-list" class="dashboard-list"></div>
+
+                        <div id="bulk-message-container" class="admin-bulk">
+                            <span>Emlékeztető a napi vendégeknek</span>
+                            <button type="button" id="btn-bulk-email" class="admin-act" onclick="app.sendBulkEmail()">E-mail küldése</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-section-manage" class="hidden">
+                <div class="dashboard-box admin-card">
+                    <span class="admin-eyebrow">Beosztás</span>
+                    <h3 class="box-header">Munkaidő beállítása</h3>
+                    <div class="add-slot-grid admin-form-grid">
+                        <label class="admin-field">
+                            <span class="admin-label">Helyszín</span>
+                            <select id="new-loc">
+                                <option value="Fehérgyarmat">Fehérgyarmat</option>
+                                <option value="Debrecen">Debrecen</option>
+                            </select>
+                        </label>
+                        <label class="admin-field">
+                            <span class="admin-label">Dátum</span>
+                            <input type="date" id="new-date">
+                        </label>
+                        <label class="admin-field">
+                            <span class="admin-label">Kezdés</span>
+                            <input type="time" id="new-start-time" step="300">
+                        </label>
+                        <label class="admin-field">
+                            <span class="admin-label">Befejezés</span>
+                            <input type="time" id="new-end-time" step="300">
+                        </label>
+                        <button type="button" class="btn admin-form-submit" onclick="app.saveSchedule()">Mentés</button>
+                    </div>
+                    <p class="admin-help">Add meg, mettől meddig dolgozol az adott napon. A foglalható időpontok ebből 5 perces rácson számolódnak; meglévő napnál felülírja a munkaidőt.</p>
+                </div>
+                <div class="admin-section-head">
+                    <div class="admin-section-title"><span class="admin-eyebrow">Áttekintés</span><h3>Munkanapok és foglalások</h3></div>
+                    <div class="calendar-header admin-month-nav">
+                        <button type="button" class="admin-icon-btn" aria-label="Előző hónap" onclick="app.changeMonth(-1)">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <h3 id="manage-month-label" class="admin-month-label"></h3>
+                        <button type="button" class="admin-icon-btn" aria-label="Következő hónap" onclick="app.changeMonth(1)">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                    </div>
                 </div>
                 <button class="accordion-btn" aria-controls="manage-feher" aria-expanded="false" onclick="app.toggleAccordion('manage-feher')">Fehérgyarmat <span class="count-badge" id="count-manage-feher">0</span></button>
                 <div id="manage-feher" class="accordion-content" inert>
@@ -719,80 +804,210 @@
                 </div>
             </div>
 
-            <!-- ÚJ: Szolgáltatások szekció -->
             <div id="admin-section-services" class="hidden">
-                <div class="dashboard-box">
-                    <h3 class="box-header">Új szolgáltatás hozzáadása</h3>
-                    <div class="add-slot-grid">
-                        <input type="text" id="new-service-name" placeholder="Szolgáltatás neve (pl. Hajvágás)">
-                        <input type="number" id="new-service-time" placeholder="Idő (perc)" min="10" step="10">
-                        <button class="btn" onclick="app.addService()">Mentés</button>
+                <div class="dashboard-box admin-card">
+                    <span class="admin-eyebrow">Bővítés</span>
+                    <h3 class="box-header">Új szolgáltatás</h3>
+                    <div class="add-slot-grid admin-form-grid admin-form-grid--service">
+                        <label class="admin-field">
+                            <span class="admin-label">Megnevezés</span>
+                            <input type="text" id="new-service-name" placeholder="Pl. Hajvágás">
+                        </label>
+                        <label class="admin-field">
+                            <span class="admin-label">Időtartam (perc)</span>
+                            <input type="number" id="new-service-time" placeholder="30" min="10" step="10" inputmode="numeric">
+                        </label>
+                        <button type="button" class="btn admin-form-submit" onclick="app.addService()">Mentés</button>
                     </div>
                 </div>
-                <h3 style="margin-bottom:10px;">Aktív szolgáltatások</h3>
+                <div class="admin-section-head"><span class="admin-eyebrow">Kínálat</span><h3>Aktív szolgáltatások</h3></div>
                 <div id="list-admin-services" class="dashboard-list"></div>
             </div>
 
-            <div id="admin-section-bookings" class="hidden">
-                <div class="calendar-layout">
-                    <div class="calendar-wrapper">
-                        <div class="calendar-header">
-                            <button class="btn-outline" onclick="app.changeMonth(-1)">&#10094;</button>
-                            <h3 id="calendar-month-label" style="color:var(--primary); min-width: 150px; text-align:center;"></h3>
-                            <button class="btn-outline" onclick="app.changeMonth(1)">&#10095;</button>
-                        </div>
-                        <div class="calendar-weekdays">
-                            <div>H</div><div>K</div><div>Sz</div><div>Cs</div><div>P</div><div>Sz</div><div>V</div>
-                        </div>
-                        <p id="admin-bookings-status" role="status"></p>
-                        <div id="admin-calendar-grid" class="calendar-days-grid"></div>
-                    </div>
-
-                    <div id="calendar-day-details" class="details-sidebar hidden">
-                        <h3 id="selected-date-label" style="text-align:center; color:white; margin-bottom: 20px; border-bottom: 1px solid #444; padding-bottom: 10px;"></h3>
-
-                        <div id="bulk-message-container" style="text-align: center; margin-bottom: 20px; border-bottom: 1px solid #444; padding-bottom: 15px; display: none;">
-                            <p style="font-size: 0.75rem; color: var(--text-gray); margin-bottom: 10px;">Emlékeztető a napi vendégeknek:</p>
-                            <button id="btn-bulk-email" class="btn btn-outline" style="padding: 6px 16px; font-size: 0.8rem; border-color: var(--primary); color: var(--primary);" onclick="app.sendBulkEmail()">Email küldése</button>
-                        </div>
-
-                        <div style="display:flex; gap:8px; margin-bottom:12px;">
-                            <button type="button" class="loc-btn active" id="btn-cal-feher" onclick="app.selectCalendarLocation('Fehérgyarmat')" style="padding:8px 16px; font-size:0.85rem; flex:1;">Fehérgyarmat</button>
-                            <button type="button" class="loc-btn" id="btn-cal-debrecen" onclick="app.selectCalendarLocation('Debrecen')" style="padding:8px 16px; font-size:0.85rem; flex:1;">Debrecen</button>
-                        </div>
-                        <div id="day-list" class="dashboard-list"></div>
-                    </div>
-                </div>
-            </div>
-
             <div id="admin-section-pending" class="hidden">
-                <h3 style="margin-bottom:10px; color:var(--primary);">Jóváhagyásra váró regisztrációk</h3>
+                <div class="admin-section-head"><span class="admin-eyebrow">Új vendégek</span><h3>Jóváhagyásra váró regisztrációk</h3></div>
                 <div id="list-pending-users" class="dashboard-list"></div>
             </div>
 
             <div id="admin-section-users" class="hidden">
-                <h3 style="margin-bottom:10px; color:var(--success);">
-                    Aktív, elfogadott vendégek
-                    <span class="count-badge" id="count-approved-users" style="background-color: rgba(255,255,255,0.75); color:#121212; margin-left:10px; border-radius: 6px;">0</span>
-                </h3>
+                <div class="admin-section-head">
+                    <span class="admin-eyebrow">Törzsvendégek</span>
+                    <h3>Elfogadott vendégek <span class="count-badge" id="count-approved-users">0</span></h3>
+                </div>
                 <div class="admin-search-wrap">
-                    <svg class="admin-search-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg class="admin-search-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
                         <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     </svg>
-                    <input type="text" id="user-search-input" class="admin-search-input" placeholder="Keresés név alapján..." oninput="app.filterApprovedUsers(this.value)">
+                    <input type="search" id="user-search-input" class="admin-search-input" placeholder="Keresés név, telefon vagy e-mail alapján…" aria-label="Vendég keresése" oninput="app.filterApprovedUsers(this.value)">
                 </div>
                 <div id="list-approved-users" class="dashboard-list"></div>
             </div>
 
             <div id="admin-section-reviews" class="hidden">
-                <h3 style="margin-bottom:10px; color:var(--primary);">Beérkezett vélemények</h3>
+                <div class="admin-section-head"><span class="admin-eyebrow">Moderálás</span><h3>Beérkezett vélemények</h3></div>
                 <div id="list-pending-reviews" class="dashboard-list"></div>
 
-                <h3 style="margin-bottom:10px; color:var(--success);">Elfogadott vélemények</h3>
+                <div class="admin-section-head"><span class="admin-eyebrow">Az oldalon látható</span><h3>Elfogadott vélemények</h3></div>
                 <div id="list-approved-reviews" class="dashboard-list"></div>
             </div>
+        </div>
 
+        <!-- Saját idő / vendégfoglalás / munkaidő: alsó lap (telefon) vagy ablak (asztali) -->
+        <div id="admin-sheet-overlay" class="admin-sheet-overlay hidden" onclick="app.closeAdminSheet()">
+            <div class="admin-sheet" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title" onclick="event.stopPropagation()">
+                <div class="admin-sheet-grip" aria-hidden="true"></div>
+                <div class="admin-sheet-top">
+                    <div class="admin-sheet-summary">
+                        <span class="admin-eyebrow admin-sheet-when" id="admin-sheet-chip"></span>
+                        <h3 id="admin-sheet-title" class="admin-sheet-title">Egyéb elfoglaltság</h3>
+                    </div>
+                    <button type="button" class="admin-icon-btn admin-sheet-close" aria-label="Bezárás" onclick="app.closeAdminSheet()">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+                <div class="admin-seg admin-seg--icons admin-sheet-modes" role="tablist" aria-label="Bejegyzés típusa">
+                        <button type="button" role="tab" id="admin-mode-guest" class="admin-seg-btn" onclick="app.setAdminSheetMode('guest')">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M19 8v6M16 11h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                            <span>Vendég</span>
+                        </button>
+                        <button type="button" role="tab" id="admin-mode-hours" class="admin-seg-btn" onclick="app.setAdminSheetMode('hours')">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                            <span>Munkaidő</span>
+                        </button>
+                        <button type="button" role="tab" id="admin-mode-block" class="admin-seg-btn" onclick="app.setAdminSheetMode('block')">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 13.5l5 4M14.5 13.5l-5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                            <span>Elfoglaltság</span>
+                        </button>
+                    </div>
+
+                <div class="admin-sheet-body" oninput="app.readAdminSheet()" onchange="app.readAdminSheet()">
+                    <div class="admin-field" data-pane="guest">
+                        <span class="admin-label">Vendég</span>
+                        <div id="admin-guest-picked" class="admin-guest-picked hidden"></div>
+                        <div id="admin-guest-finder">
+                            <input type="search" id="admin-guest-search" class="admin-input" placeholder="Név, telefon vagy e-mail" autocomplete="off" aria-label="Vendég keresése" oninput="app.renderAdminGuestResults()">
+                            <div id="admin-guest-results" class="admin-guest-results"></div>
+                            <details class="admin-quickadd" id="admin-guest-quickadd">
+                                <summary>Új vendég gyors felvétele</summary>
+                                <div class="admin-quickadd-grid">
+                                    <input type="text" id="admin-guest-name" class="admin-input" placeholder="Név" aria-label="Vendég neve">
+                                    <input type="tel" id="admin-guest-phone" class="admin-input" placeholder="Telefonszám" aria-label="Telefonszám" inputmode="tel">
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="admin-field" data-pane="block">
+                        <span class="admin-label">Típus</span>
+                        <div class="admin-type-grid" id="admin-block-types"></div>
+                    </div>
+
+                    <div class="admin-field">
+                        <span class="admin-label">Helyszín</span>
+                        <div class="admin-seg admin-seg--text" id="admin-sheet-locs">
+                            <button type="button" data-loc="Fehérgyarmat" onclick="app.setAdminSheetLocation('Fehérgyarmat')">Fehérgyarmat</button>
+                            <button type="button" data-loc="Debrecen" onclick="app.setAdminSheetLocation('Debrecen')">Debrecen</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-field" data-pane="block">
+                        <span class="admin-label">Időtartam</span>
+                        <div class="admin-seg admin-seg--text" id="admin-block-span">
+                            <button type="button" data-span="day" onclick="app.setAdminBlockAllDay(true)">Egész nap</button>
+                            <button type="button" data-span="part" onclick="app.setAdminBlockAllDay(false)">Részleges (óra)</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-field">
+                        <label class="admin-label" for="admin-sheet-date">Dátum</label>
+                        <input type="date" id="admin-sheet-date" class="admin-input">
+                    </div>
+
+                    <div class="admin-field" data-pane="block">
+                        <div id="admin-block-times">
+                            <div class="admin-time-row">
+                                <label class="admin-field">
+                                    <span class="admin-label">-tól</span>
+                                    <input type="time" id="admin-block-from" class="admin-input" step="300">
+                                </label>
+                                <span class="admin-time-sep" aria-hidden="true">–</span>
+                                <label class="admin-field">
+                                    <span class="admin-label">-ig</span>
+                                    <input type="time" id="admin-block-to" class="admin-input" step="300">
+                                </label>
+                            </div>
+                            <div class="admin-chips">
+                                <button type="button" class="admin-chip-btn" onclick="app.applyBlockPreset('reggel')">Reggel</button>
+                                <button type="button" class="admin-chip-btn" onclick="app.applyBlockPreset('delelott')">Délelőtt</button>
+                                <button type="button" class="admin-chip-btn" onclick="app.applyBlockPreset('ebed')">Ebéd</button>
+                                <button type="button" class="admin-chip-btn" onclick="app.applyBlockPreset('delutan')">Délután</button>
+                            </div>
+                            <p class="admin-duration" id="admin-block-duration"></p>
+                        </div>
+                    </div>
+
+                    <div class="admin-field" data-pane="block">
+                        <label class="admin-label" for="admin-block-repeat">Ismétlődés</label>
+                        <select id="admin-block-repeat" class="admin-input">
+                            <option value="none">Nem ismétlődik</option>
+                            <option value="daily">Minden nap</option>
+                            <option value="weekly">Hetente</option>
+                            <option value="biweekly">Kéthetente</option>
+                            <option value="monthly">Havonta</option>
+                        </select>
+                    </div>
+                    <div class="admin-field hidden" id="admin-block-count-wrap" data-pane="block">
+                        <label class="admin-label" for="admin-block-count">Alkalmak száma</label>
+                        <input type="number" id="admin-block-count" class="admin-input" min="2" max="26" value="4" inputmode="numeric">
+                    </div>
+                    <div class="admin-field" data-pane="block">
+                        <label class="admin-label" for="admin-block-note">Belső megjegyzés</label>
+                        <textarea id="admin-block-note" class="admin-input" rows="2" placeholder="Csak te látod (pl. orvos, edzés)"></textarea>
+                    </div>
+
+                    <div class="admin-field" data-pane="guest">
+                        <span class="admin-label">Szolgáltatás</span>
+                        <div class="admin-chips" id="admin-guest-services"></div>
+                    </div>
+                    <div class="admin-field" data-pane="guest">
+                        <label class="admin-label" for="admin-guest-time">Kezdés</label>
+                        <input type="time" id="admin-guest-time" class="admin-input" step="300">
+                        <div class="admin-chips admin-chips--scroll" id="admin-guest-slots"></div>
+                    </div>
+                    <div class="admin-field" data-pane="guest">
+                        <label class="admin-label" for="admin-guest-note">Megjegyzés</label>
+                        <textarea id="admin-guest-note" class="admin-input" rows="2" placeholder="Opcionális"></textarea>
+                    </div>
+
+                    <div class="admin-field" data-pane="hours">
+                        <div class="admin-time-row">
+                            <label class="admin-field">
+                                <span class="admin-label">Kezdés</span>
+                                <input type="time" id="admin-hours-start" class="admin-input" step="300">
+                            </label>
+                            <span class="admin-time-sep" aria-hidden="true">–</span>
+                            <label class="admin-field">
+                                <span class="admin-label">Befejezés</span>
+                                <input type="time" id="admin-hours-end" class="admin-input" step="300">
+                            </label>
+                        </div>
+                        <div class="admin-chips">
+                            <button type="button" class="admin-chip-btn" onclick="app.applyHoursPreset('08:00','16:00')">8–16</button>
+                            <button type="button" class="admin-chip-btn" onclick="app.applyHoursPreset('09:00','17:00')">9–17</button>
+                            <button type="button" class="admin-chip-btn" onclick="app.applyHoursPreset('10:00','18:00')">10–18</button>
+                            <button type="button" class="admin-chip-btn" onclick="app.applyHoursPreset('12:00','20:00')">12–20</button>
+                        </div>
+                        <p class="admin-duration" id="admin-hours-duration"></p>
+                        <p class="admin-help">Ha erre a napra már van munkaidő, felülírja. A foglalható időpontok ebből számolódnak.</p>
+                    </div>
+                </div>
+
+                <div class="admin-sheet-foot">
+                    <p class="admin-sheet-hint" id="admin-sheet-hint" aria-live="polite"></p>
+                    <button type="button" class="btn admin-sheet-save" id="btn-admin-sheet-save" onclick="app.saveAdminSheet()">Blokkolás</button>
+                </div>
+            </div>
         </div>
     </div>
 
