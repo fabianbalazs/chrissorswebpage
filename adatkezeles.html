@@ -6,27 +6,40 @@
     <title>Adatkezelési Tájékoztató - Chrissors</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" type="image/png" href="kepek/logo.webp">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261226i">
+    <link rel="icon" type="image/webp" href="kepek/opt/logo-128.webp">
 </head>
 <body>
     <header class="subpage-header">
         <div class="header-left">
-            <img src="kepek/logo.webp" alt="logo" class="logo" onclick="window.location.href='index.html'">
+            <a href="index.html" aria-label="Chrissors – főoldal"><img src="kepek/opt/logo-128.webp" alt="Chrissors logó" class="logo" width="44" height="44"></a>
             <span class="header-wordmark">CHRISSORS<span class="header-wordmark-dot">.</span></span>
         </div>
-        <a class="btn-back-outline subpage-back" href="index.html">Vissza</a>
+        <a class="btn-back-outline subpage-back" href="index.html"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Vissza</a>
     </header>
 
-    <div class="modern-legal-content">
+    <main class="modern-legal-content" id="tartalom">
         <h2>Adatvédelmi és Adatkezelési Tájékoztató</h2>
+
+        <nav class="legal-toc" aria-label="Tartalomjegyzék">
+            <p class="legal-toc-title">Tartalom</p>
+            <ol>
+                <li><a href="#pont-1">1. Az Adatkezelő adatai</a></li>
+                <li><a href="#pont-2">2. A kezelt adatok köre, célja és jogalapja</a></li>
+                <li><a href="#pont-3">3. Az adatkezelés időtartama</a></li>
+                <li><a href="#pont-4">4. Adatfeldolgozók (Kik férnek hozzá az adatokhoz?)</a></li>
+                <li><a href="#pont-5">5. Sütik (Cookies) és technikai tárolás</a></li>
+                <li><a href="#pont-6">6. Érintetti jogok és Jogorvoslat</a></li>
+            </ol>
+        </nav>
         
-        <h3>1. Az Adatkezelő adatai</h3>
+        <h3 id="pont-1">1. Az Adatkezelő adatai</h3>
         <p><strong>Név:</strong> Balogh Krisztián</p>
         <p><strong>E-mail:</strong> info@chrissors.hu</p>
 
-        <h3>2. A kezelt adatok köre, célja és jogalapja</h3>
+        <h3 id="pont-2">2. A kezelt adatok köre, célja és jogalapja</h3>
         <p>A weboldalon történő regisztráció és időpontfoglalás során a következő személyes adatokat kezeljük:</p>
         <ul>
             <li><strong>Név és Instagram azonosító:</strong> Célja a vendég azonosítása, a foglalások nyilvántartása és a személyre szabott kommunikáció.</li>
@@ -38,25 +51,25 @@
             <p><strong>Az adatkezelés jogalapja:</strong> A Te kifejezett hozzájárulásod (GDPR 6. cikk (1) bekezdés a) pontja), amelyet a regisztráció során az ÁSZF és az Adatkezelési Tájékoztató elfogadásával adsz meg, valamint a szerződés (szolgáltatás) teljesítése (GDPR 6. cikk (1) bekezdés b) pontja).</p>
         </div>
 
-        <h3>3. Az adatkezelés időtartama</h3>
+        <h3 id="pont-3">3. Az adatkezelés időtartama</h3>
         <p>A megadott adatokat addig kezeljük, amíg a felhasználói fiókod aktív. Amennyiben kéred a fiókod törlését, személyes adataidat a rendszerünkből haladéktalanul, de legkésőbb 30 napon belül véglegesen töröljük (kivéve a számviteli törvény által megőrizni kötelezett számlázási adatokat, ha történt fizetés).</p>
 
-        <h3>4. Adatfeldolgozók (Kik férnek hozzá az adatokhoz?)</h3>
+        <h3 id="pont-4">4. Adatfeldolgozók (Kik férnek hozzá az adatokhoz?)</h3>
         <p>Adataidat nem adjuk el és nem adjuk át harmadik félnek reklámcélból. A weboldal technikai működéséhez az alábbi megbízható partnereket (adatfeldolgozókat) vesszük igénybe:</p>
         <ul>
             <li><strong>Netlify Inc.:</strong> A weboldal tárhelyszolgáltatója.</li>
             <li><strong>Google LLC (Firebase):</strong> Az adatbázis (felhasználók, foglalások, vélemények) biztonságos felhőalapú tárolása.</li>
         </ul>
 
-        <h3>5. Sütik (Cookies) és technikai tárolás</h3>
+        <h3 id="pont-5">5. Sütik (Cookies) és technikai tárolás</h3>
         <p>Weboldalunk nem használ külső, megfigyelő célú reklámsütiket (pl. Facebook Pixel). A böngésződ helyi tárolóját (Local Storage) kizárólag a bejelentkezési állapotod megjegyzésére és a weboldal alapvető funkcióinak működtetésére használjuk.</p>
 
-        <h3>6. Érintetti jogok és Jogorvoslat</h3>
+        <h3 id="pont-6">6. Érintetti jogok és Jogorvoslat</h3>
         <p>Jogosult vagy kérelmezni az adataidhoz való <strong>hozzáférést, azok helyesbítését, törlését vagy kezelésének korlátozását</strong>. Ezt az info@chrissors.hu e-mail címen teheted meg.</p>
         <p>Amennyiben úgy érzed, hogy az adatkezelés megsértette a jogaidat, panasszal élhetsz a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH):<br>
         Székhely: 1055 Budapest, Falk Miksa utca 9-11.<br>
         Weboldal: <a href="https://www.naih.hu" target="_blank" style="color:var(--primary)">www.naih.hu</a></p>
-    </div>
+    </main>
 
     <footer>
         <div class="footer-inner">

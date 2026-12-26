@@ -1213,7 +1213,7 @@ const app = {
         step.classList.remove('hidden');
 
         this.setBookingModalHead(
-            'FOGLALÁS',
+            'Foglalás',
             'Válassz szolgáltatást',
             `${this.currentLocation} · ${this.formatBookingDate(this.bookingDate)}`
         );
@@ -1466,7 +1466,7 @@ const app = {
         step.classList.remove('hidden');
 
         this.setBookingModalHead(
-            'IDŐPONT',
+            'Időpont',
             'Válassz időpontot',
             `${this.currentLocation} · ${this.formatBookingDate(this.bookingDate)}`
         );
@@ -1617,7 +1617,7 @@ const app = {
         if (document.getElementById('client-note')) document.getElementById('client-note').value = '';
 
         this.setBookingModalHead(
-            'MEGERŐSÍTÉS',
+            'Megerősítés',
             'Foglalás véglegesítése',
             `${sel.label} · ${sel.total} perc`
         );

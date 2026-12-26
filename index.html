@@ -133,7 +133,7 @@
         </div>
     </header>
 
-    <div id="toast-container"></div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
 
     <div id="review-popup-overlay" class="review-popup-overlay hidden" onclick="app.closeReviewPopup()">
         <div class="review-popup" onclick="event.stopPropagation()">
@@ -148,15 +148,15 @@
 
     <div id="view-home">
         <div class="hero">
-            <span class="hero-eyebrow">FEHÉRGYARMAT · DEBRECEN</span>
-            <img src="kepek/logo.webp" alt="logo" class="logo2">
-            <p style="font-weight: bold; font-size: 21px;">Prémium hajvágás Krisztiántól.</p>
+            <span class="hero-eyebrow">Fehérgyarmat · Debrecen</span>
+            <img src="kepek/opt/logo-700.webp" alt="Chrissors logó" class="logo2" width="350" height="350" fetchpriority="high" decoding="async">
+            <p class="hero-tagline">Prémium hajvágás Krisztiántól.</p>
 
             <div id="hero-user-appointments" class="hero-appointments hidden"></div>
 
             <div id="auth-buttons">
-                <p style="margin-top:-15px; margin-bottom:30px; color:#ccc; font-size: 12px;">Az időpontfoglalás regisztrációhoz kötött.</p>
-                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <p class="hero-note">Az időpontfoglalás regisztrációhoz kötött.</p>
+                <div class="hero-actions">
                     <button class="btn" onclick="app.showUserLogin()">Bejelentkezés</button>
                     <button class="btn btn-outline" onclick="app.showRegister()">Regisztráció</button>
                 </div>
@@ -233,7 +233,7 @@
         </div>
 
         <div class="intro-section" id="intor-section-wrapper">
-            <span class="eyebrow">FILOZÓFIA</span>
+            <span class="eyebrow">Filozófia</span>
             <h2 class="section-title" style="margin-bottom: 15px;">Több, mint egy hajvágás</h2>
             <p class="intro-text">
                 Minden frizura egyedi, ahogy minden vendég is. A <b class="cb">Chrissors</b>-nál a maximális precizitásra, a részletekre és a prémium minőségre törekszem. Célom, hogy a székből felállva a legjobb formádat hozd. Nézd meg a legutóbbi munkáimat!
@@ -243,44 +243,44 @@
         <div class="section-divider" aria-hidden="true"><span></span></div>
 
         <div class="gallery-ribbon-container" id="gallery-ribbon">
-            <span class="eyebrow eyebrow--center">GALÉRIA</span>
+            <span class="eyebrow eyebrow--center">Galéria</span>
             <div class="gallery-track" id="gallery-track">
-                <img src="kepek/kep1.webp" alt="Chrissors hajvágás 1" data-index="0">
-                <img src="kepek/kep2.webp" alt="Chrissors hajvágás 2" data-index="1">
-                <img src="kepek/kep3.webp" alt="Chrissors hajvágás 3" data-index="2">
-                <img src="kepek/kep4.webp" alt="Chrissors hajvágás 4" data-index="3">
-                <img src="kepek/kep5.webp" alt="Chrissors hajvágás 5" data-index="4">
-                <img src="kepek/kep6.webp" alt="Chrissors hajvágás 6" data-index="5">
-                <img src="kepek/kep7.webp" alt="Chrissors hajvágás 7" data-index="6">
-                <img src="kepek/kep8.webp" alt="Chrissors hajvágás 8" data-index="7">
-                <img src="kepek/kep9.webp" alt="Chrissors hajvágás 9" data-index="8">
-                <img src="kepek/kep10.webp" alt="Chrissors hajvágás 10" data-index="9">
-                <img src="kepek/kep11.webp" alt="Chrissors hajvágás 11" data-index="10">
-                <img src="kepek/kep12.webp" alt="Chrissors hajvágás 12" data-index="11">
-                <img src="kepek/kep13.webp" alt="Chrissors hajvágás 13" data-index="12">
-                <img src="kepek/kep14.webp" alt="Chrissors hajvágás 14" data-index="13">
-                <img src="kepek/kep15.webp" alt="Chrissors hajvágás 15" data-index="14">
-                <img src="kepek/kep16.webp" alt="Chrissors hajvágás 16" data-index="15">
-                <img src="kepek/kep17.webp" alt="Chrissors hajvágás 17" data-index="16">
-                <img src="kepek/kep18.webp" alt="Chrissors hajvágás 18" data-index="17">
-                <img src="kepek/kep1.webp" alt="Chrissors hajvágás 1" data-index="0" aria-hidden="true">
-                <img src="kepek/kep2.webp" alt="Chrissors hajvágás 2" data-index="1" aria-hidden="true">
-                <img src="kepek/kep3.webp" alt="Chrissors hajvágás 3" data-index="2" aria-hidden="true">
-                <img src="kepek/kep4.webp" alt="Chrissors hajvágás 4" data-index="3" aria-hidden="true">
-                <img src="kepek/kep5.webp" alt="Chrissors hajvágás 5" data-index="4" aria-hidden="true">
-                <img src="kepek/kep6.webp" alt="Chrissors hajvágás 6" data-index="5" aria-hidden="true">
-                <img src="kepek/kep7.webp" alt="Chrissors hajvágás 7" data-index="6" aria-hidden="true">
-                <img src="kepek/kep8.webp" alt="Chrissors hajvágás 8" data-index="7" aria-hidden="true">
-                <img src="kepek/kep9.webp" alt="Chrissors hajvágás 9" data-index="8" aria-hidden="true">
-                <img src="kepek/kep10.webp" alt="Chrissors hajvágás 10" data-index="9" aria-hidden="true">
-                <img src="kepek/kep11.webp" alt="Chrissors hajvágás 11" data-index="10" aria-hidden="true">
-                <img src="kepek/kep12.webp" alt="Chrissors hajvágás 12" data-index="11" aria-hidden="true">
-                <img src="kepek/kep13.webp" alt="Chrissors hajvágás 13" data-index="12" aria-hidden="true">
-                <img src="kepek/kep14.webp" alt="Chrissors hajvágás 14" data-index="13" aria-hidden="true">
-                <img src="kepek/kep15.webp" alt="Chrissors hajvágás 15" data-index="14" aria-hidden="true">
-                <img src="kepek/kep16.webp" alt="Chrissors hajvágás 16" data-index="15" aria-hidden="true">
-                <img src="kepek/kep17.webp" alt="Chrissors hajvágás 17" data-index="16" aria-hidden="true">
-                <img src="kepek/kep18.webp" alt="Chrissors hajvágás 18" data-index="17" aria-hidden="true">
+                <img src="kepek/opt/kep1-500.webp" data-full="kepek/opt/kep1-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 1" data-index="0">
+                <img src="kepek/opt/kep2-500.webp" data-full="kepek/opt/kep2-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 2" data-index="1">
+                <img src="kepek/opt/kep3-500.webp" data-full="kepek/opt/kep3-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 3" data-index="2">
+                <img src="kepek/opt/kep4-500.webp" data-full="kepek/opt/kep4-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 4" data-index="3">
+                <img src="kepek/opt/kep5-500.webp" data-full="kepek/opt/kep5-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 5" data-index="4">
+                <img src="kepek/opt/kep6-500.webp" data-full="kepek/opt/kep6-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 6" data-index="5">
+                <img src="kepek/opt/kep7-500.webp" data-full="kepek/opt/kep7-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 7" data-index="6">
+                <img src="kepek/opt/kep8-500.webp" data-full="kepek/opt/kep8-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 8" data-index="7">
+                <img src="kepek/opt/kep9-500.webp" data-full="kepek/opt/kep9-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 9" data-index="8">
+                <img src="kepek/opt/kep10-500.webp" data-full="kepek/opt/kep10-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 10" data-index="9">
+                <img src="kepek/opt/kep11-500.webp" data-full="kepek/opt/kep11-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 11" data-index="10">
+                <img src="kepek/opt/kep12-500.webp" data-full="kepek/opt/kep12-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 12" data-index="11">
+                <img src="kepek/opt/kep13-500.webp" data-full="kepek/opt/kep13-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 13" data-index="12">
+                <img src="kepek/opt/kep14-500.webp" data-full="kepek/opt/kep14-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 14" data-index="13">
+                <img src="kepek/opt/kep15-500.webp" data-full="kepek/opt/kep15-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 15" data-index="14">
+                <img src="kepek/opt/kep16-500.webp" data-full="kepek/opt/kep16-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 16" data-index="15">
+                <img src="kepek/opt/kep17-500.webp" data-full="kepek/opt/kep17-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 17" data-index="16">
+                <img src="kepek/opt/kep18-500.webp" data-full="kepek/opt/kep18-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 18" data-index="17">
+                <img src="kepek/opt/kep1-500.webp" data-full="kepek/opt/kep1-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 1" data-index="0" aria-hidden="true">
+                <img src="kepek/opt/kep2-500.webp" data-full="kepek/opt/kep2-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 2" data-index="1" aria-hidden="true">
+                <img src="kepek/opt/kep3-500.webp" data-full="kepek/opt/kep3-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 3" data-index="2" aria-hidden="true">
+                <img src="kepek/opt/kep4-500.webp" data-full="kepek/opt/kep4-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 4" data-index="3" aria-hidden="true">
+                <img src="kepek/opt/kep5-500.webp" data-full="kepek/opt/kep5-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 5" data-index="4" aria-hidden="true">
+                <img src="kepek/opt/kep6-500.webp" data-full="kepek/opt/kep6-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 6" data-index="5" aria-hidden="true">
+                <img src="kepek/opt/kep7-500.webp" data-full="kepek/opt/kep7-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 7" data-index="6" aria-hidden="true">
+                <img src="kepek/opt/kep8-500.webp" data-full="kepek/opt/kep8-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 8" data-index="7" aria-hidden="true">
+                <img src="kepek/opt/kep9-500.webp" data-full="kepek/opt/kep9-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 9" data-index="8" aria-hidden="true">
+                <img src="kepek/opt/kep10-500.webp" data-full="kepek/opt/kep10-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 10" data-index="9" aria-hidden="true">
+                <img src="kepek/opt/kep11-500.webp" data-full="kepek/opt/kep11-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 11" data-index="10" aria-hidden="true">
+                <img src="kepek/opt/kep12-500.webp" data-full="kepek/opt/kep12-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 12" data-index="11" aria-hidden="true">
+                <img src="kepek/opt/kep13-500.webp" data-full="kepek/opt/kep13-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 13" data-index="12" aria-hidden="true">
+                <img src="kepek/opt/kep14-500.webp" data-full="kepek/opt/kep14-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 14" data-index="13" aria-hidden="true">
+                <img src="kepek/opt/kep15-500.webp" data-full="kepek/opt/kep15-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 15" data-index="14" aria-hidden="true">
+                <img src="kepek/opt/kep16-500.webp" data-full="kepek/opt/kep16-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 16" data-index="15" aria-hidden="true">
+                <img src="kepek/opt/kep17-500.webp" data-full="kepek/opt/kep17-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 17" data-index="16" aria-hidden="true">
+                <img src="kepek/opt/kep18-500.webp" data-full="kepek/opt/kep18-1200.webp" width="250" height="250" loading="lazy" decoding="async" alt="Chrissors hajvágás 18" data-index="17" aria-hidden="true">
             </div>
         </div>
 
@@ -314,7 +314,7 @@
         </div>
 
         <div id="reviews-section-wrapper" class="reviews-section" style="display: none;">
-            <span class="eyebrow eyebrow--center">VÉLEMÉNYEK</span>
+            <span class="eyebrow eyebrow--center">Vélemények</span>
             <h2 class="section-title">Ti mondtátok...</h2>
             <p class="intro-text-alt">
                 Minden visszajelzés fontos számomra. Köszönöm nektek a bizalmat!
