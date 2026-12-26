@@ -857,11 +857,11 @@ const app = {
         });
 
         const reviewCta = this.reviewCandidate
-            ? `<button type="button" class="hero-review-cta" onclick="app.openReviewForm()">
+            ? `<div class="hero-review-wrap"><button type="button" class="hero-review-cta" onclick="app.openReviewForm()">
                     <span class="hero-review-stars" aria-hidden="true">★★★★★</span>
-                    <span class="hero-review-text">Hogy sikerült? <u>Értékeld a látogatásod</u></span>
+                    <span class="hero-review-text">Hogy sikerült? <u>Értékeld</u></span>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-               </button>`
+               </button></div>`
             : '';
 
         if (upcoming.length === 0) {
