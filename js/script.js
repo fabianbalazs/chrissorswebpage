@@ -771,6 +771,30 @@ const app = {
         this.renderPublicSlots();
     },
 
+    // A debreceni szalon címe a térkép alkalmazásnak
+    salonMapUrl: function(userAgent, maxTouchPoints) {
+        const address = 'Mester utca 31, Debrecen';
+        const label = 'The Salon Debrecen';
+        const ua = userAgent || '';
+        const isApple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
+        if (isApple) {
+            // iPhone/iPad: az Apple Térkép nyílik meg, kitűzve a szalonnal
+            return `https://maps.apple.com/?q=${encodeURIComponent(label)}&address=${encodeURIComponent(address)}`;
+        }
+        if (/Android/i.test(ua)) {
+            // Android: a geo: link a telefon alapértelmezett térkép appját nyitja meg
+            return `geo:0,0?q=${encodeURIComponent(`${address} (${label})`)}`;
+        }
+        // Számítógépen: Google Térkép új lapon
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${label}, ${address}`)}`;
+    },
+
+    openSalonMap: function() {
+        const url = this.salonMapUrl(navigator.userAgent, navigator.maxTouchPoints || 0);
+        if (url.startsWith('https://www.google.com/')) window.open(url, '_blank', 'noopener');
+        else window.location.href = url;
+    },
+
     // Admin (Foglalások tab): helyszínváltás két külön gombbal
     selectCalendarLocation: function(loc) {
         this.calendarLocation = loc;
