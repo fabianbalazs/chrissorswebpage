@@ -5085,10 +5085,10 @@ footer::before,
 @media (max-width: 640px) {
     #view-dashboard .admin-header { padding-top: calc(var(--s-5) + 40px); }
 }
-/* Admin naptár: a mai nap fehér karikával */
+/* Admin naptár: a mai nap fehér, kitöltött karikában, fekete számmal */
 #view-dashboard .calendar-day.today .calendar-day-num {
-    background: transparent;
-    border: 2px solid #fff;
-    color: #fff;
-    box-sizing: border-box;
+    background: #fff;
+    border: 0;
+    color: #0a0a0a;
+    font-weight: 800;
 }
