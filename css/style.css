@@ -31,86 +31,6 @@
 
 html { scroll-behavior: smooth; overflow-x: clip; width: 100%; max-width: 100vw; }
 
-html.preload-lock, html.preload-lock body {
-    overflow: hidden;
-    height: 100%;
-}
-
-#preloader {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: var(--bg-base);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.7s var(--ease-out), visibility 0.7s;
-}
-#preloader.preloader-done {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.preloader-glow {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 220px;
-    height: 220px;
-    transform: translate(-50%, -50%) scale(0.7);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(212,175,55,0.45), rgba(212,175,55,0.1) 45%, transparent 72%);
-    filter: blur(22px);
-    opacity: 0;
-    animation: preloaderGlowIn 1.5s var(--ease-out) forwards, preloaderGlowPulse 2.8s ease-in-out 1.5s infinite;
-    pointer-events: none;
-}
-
-@keyframes preloaderGlowIn {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes preloaderGlowPulse {
-    0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.96); }
-    50%      { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-}
-
-.preloader-logo {
-    position: relative;
-    width: 190px;
-    height: 130px;
-    opacity: 0;
-    transform: scale(0.9);
-    animation: preloaderLogoIn 0.9s var(--ease-out) 0.12s forwards;
-}
-
-@keyframes preloaderLogoIn {
-    to { opacity: 1; transform: scale(1); }
-}
-
-.preloader-logo-gold {
-    position: absolute;
-    inset: 0;
-    -webkit-mask-image: url('../kepek/logof.webp');
-    mask-image: url('../kepek/logof.webp');
-    -webkit-mask-size: contain;
-    mask-size: contain;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-    background: linear-gradient(180deg, var(--primary-2), var(--primary) 65%, #b3892c);
-}
-
-@media (max-width: 600px) {
-    .preloader-logo { width: 130px; height: 90px; }
-    .preloader-glow { width: 160px; height: 160px; }
-    .preloader-ambient-glow { width: 260px; height: 260px; }
-}
-
-
-
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-body); }
 
 body {
@@ -165,7 +85,6 @@ img { max-width: 100%; height: auto; }
     z-index: 0;
     pointer-events: none;
     border-radius: 50%;
-    filter: blur(90px);
     opacity: 0.5;
 }
 .ambient-glow--a {
@@ -184,6 +103,9 @@ img { max-width: 100%; height: auto; }
     background: radial-gradient(circle, rgba(255,255,255,0.06), transparent 70%);
     animation: driftB 26s ease-in-out infinite alternate;
 }
+@media (max-width: 859px), (prefers-reduced-motion: reduce) {
+    .ambient-glow { animation: none !important; }
+}
 body:has(#view-dashboard:not(.hidden) #admin-section-users:not(.hidden)) {
     background-image: radial-gradient(circle at 15% 0%, rgba(212,175,55,0.05), transparent 45%);
     background-size: 100% 100vh;
@@ -201,7 +123,7 @@ body:has(#view-dashboard:not(.hidden) #admin-section-users:not(.hidden)) .ambien
     100% { transform: translate(-8%, -6%) scale(1.1); }
 }
 
-body > *:not(#preloader):not(.noise-overlay):not(.grid-overlay):not(.ambient-glow):not(header):not(.cookie-banner):not(.price-list-popup):not(.review-popup-overlay):not(.booking-modal-overlay):not(#toast-container):not(.lightbox) {
+body > *:not(.noise-overlay):not(.grid-overlay):not(.ambient-glow):not(header):not(.cookie-banner):not(.price-list-popup):not(.review-popup-overlay):not(.booking-modal-overlay):not(#toast-container):not(.lightbox) {
     position: relative;
     z-index: 3;
 }
@@ -705,29 +627,10 @@ header.header-hidden { display: none; }
     color: var(--primary);
     margin-bottom: 14px;
     position: relative;
-    padding-left: 22px;
-}
-.eyebrow::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 14px;
-    height: 1px;
-    background: var(--primary);
 }
 .eyebrow--center {
     display: block;
     text-align: center;
-    padding-left: 0;
-}
-.eyebrow--center::before {
-    position: static;
-    display: inline-block;
-    transform: none;
-    margin-right: 10px;
-    margin-bottom: 3px;
 }
 
 .section-divider {
@@ -790,7 +693,7 @@ header.header-hidden { display: none; }
 .hero {
     min-height: 68vh;
     background-color: var(--dark);
-    background-image: linear-gradient(rgba(6,6,7,0.86), rgba(6,6,7,0.9)), url('../kepek/hero.webp');
+    background-image: linear-gradient(rgba(6,6,7,0.86), rgba(6,6,7,0.9)), url('../kepek/opt/hero-1200.webp');
     background-size: cover;
     background-position: center 70%;
     background-repeat: no-repeat;
@@ -958,7 +861,9 @@ header.header-hidden { display: none; }
     font-size: 2.5rem;
     letter-spacing: -1px;
     color: var(--light);
-    background: linear-gradient(180deg, #fff, #d9d9d9 87%, var(--primary));
+    line-height: 1.15;
+    /* A gradiens soronként ismétlődik, így többsoros címnél (mobilon) is minden sor ugyanúgy néz ki */
+    background: linear-gradient(180deg, #fff 30%, #c9c9c9) 0 0 / 100% 1.15em repeat-y;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -1805,8 +1710,8 @@ footer::before {
 }
 
 header {
-    -webkit-animation: dropDown 0.7s var(--ease-out) both;
-    animation:         dropDown 0.7s var(--ease-out) both;
+    -webkit-animation: dropDown 0.4s var(--ease-out) both;
+    animation:         dropDown 0.4s var(--ease-out) both;
 }
 
 /* ---------- Simple load-in animation: header, hero, how-to ---------- */
@@ -1822,16 +1727,16 @@ header {
 
 .header-left {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 1.4s both;
+    animation: fadeUp 0.4s var(--ease-out) 0.05s both;
 }
 .main-nav {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 1.5s both;
+    animation: fadeUp 0.4s var(--ease-out) 0.1s both;
 }
 
 .btn-back-outline {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 1.55s both;
+    animation: fadeUp 0.4s var(--ease-out) 0.1s both;
 }
 .subpage-header,
 .subpage-header .header-left,
@@ -1863,25 +1768,25 @@ header {
 
 .hero-eyebrow {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 1.6s both;
+    animation: fadeUp 0.45s var(--ease-out) 0s both;
 }
 .logo2 {
     opacity: 0;
-    animation: fadeUp 0.7s var(--ease-out) 1.75s both;
+    animation: fadeUp 0.5s var(--ease-out) 0.05s both;
 }
 .hero p {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 1.9s both;
+    animation: fadeUp 0.45s var(--ease-out) 0.1s both;
 }
 #auth-buttons,
 #btn-go-booking {
     opacity: 0;
-    animation: fadeUp 0.6s var(--ease-out) 2.05s both;
+    animation: fadeUp 0.45s var(--ease-out) 0.15s both;
 }
 
 .how-section {
     opacity: 0;
-    animation: fadeUp 0.8s var(--ease-out) 2.25s both;
+    animation: fadeUp 0.5s var(--ease-out) 0.2s both;
 }
 
 .side-drawer.open .drawer-appt-item {
@@ -1895,29 +1800,29 @@ header {
 
 .reveal {
     opacity: 0;
-    transform: translateY(34px);
-    transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+    transform: translateY(20px);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
 }
 .reveal.visible { opacity: 1; transform: translateY(0); }
 
 .reveal-left {
     opacity: 0;
-    transform: translateX(-52px);
-    transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+    transform: translateX(-24px);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
 }
 .reveal-left.visible { opacity: 1; transform: translateX(0); }
 
 .reveal-right {
     opacity: 0;
-    transform: translateX(52px);
-    transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+    transform: translateX(24px);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
 }
 .reveal-right.visible { opacity: 1; transform: translateX(0); }
 
 .reveal-scale {
     opacity: 0;
-    transform: scale(0.88);
-    transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+    transform: scale(0.94);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
 }
 .reveal-scale.visible { opacity: 1; transform: scale(1); }
 
@@ -2900,3 +2805,35 @@ html:has(#lightbox[open]) {
 .btn-calendar:hover { border-color: var(--primary); background: var(--primary-dim); }
 .btn-calendar svg { flex-shrink: 0; }
 .booking-calendar-hint { margin: 12px 0 0; color: #7a7a7a; font-size: 0.8rem; }
+
+
+/* ---------- Teljesítmény és mozgáscsökkentés ---------- */
+
+/* A navigáció bejelentkezett / vendég állapota (a JS kapcsolja a body osztályát) */
+body.is-logged-in .nav-guest-only { display: none !important; }
+body:not(.is-logged-in) .nav-user-only { display: none !important; }
+
+/* Érintőképernyőn ne késleltessen semmi a koppintás után */
+a, button, .nav-link, .form-link, .back-link, .day-card, .calendar-day, [onclick] { touch-action: manipulation; }
+
+/* Folyamatban lévő művelet gombja */
+.btn.is-busy { opacity: 0.7; cursor: progress; pointer-events: none; }
+
+/* Gyengébb eszközökön a teljes képernyős zajréteg drága: mobilon kikapcsolva */
+@media (max-width: 859px) {
+    .noise-overlay { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .gallery-track { animation: none !important; }
+}
+
+/* Aloldalak: a logó linkként, függőlegesen középre igazítva */
+.header-left > a { display: flex; align-items: center; }
+

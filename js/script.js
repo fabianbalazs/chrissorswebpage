@@ -1,23 +1,15 @@
 /* =====================================================
-   PRELOADER — betöltő animáció lezárása
-   ===================================================== */
-(function () {
-    window.addEventListener('load', function () {
-        var pre = document.getElementById('preloader');
-        setTimeout(function () {
-            pre.classList.add('preloader-done');
-            document.documentElement.classList.remove('preload-lock');
-            setTimeout(function () { pre.remove(); }, 700);
-        }, 1150);
-    });
-})();
-
-/* =====================================================
    NAVIGÁCIÓ — sima görgetés, how-to kártyák lapozása
    ===================================================== */
 function smoothScrollTo(targetId) {
+    // Ha épp egy űrlapon (belépés, regisztráció…) vagyunk, előbb vissza a főoldalra,
+    // különben a cél rejtett és a gomb „nem csinál semmit".
+    const home = document.getElementById('view-home');
+    if (home && home.classList.contains('hidden') && typeof app !== 'undefined') app.showHome();
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    document.getElementById(targetId)?.scrollIntoView({ behavior, block: 'start' });
+    requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior, block: 'start' });
+    });
 }
 
 const galleryTrack = document.getElementById('gallery-track');
@@ -31,8 +23,14 @@ function showGalleryImage(index) {
     galleryImageIndex = (index + galleryImages.length) % galleryImages.length;
     const source = galleryImages[galleryImageIndex];
     const image = document.getElementById('lightbox-img');
-    image.src = source.src;
+    const shownIndex = galleryImageIndex;
+    image.src = source.currentSrc || source.src;
     image.alt = source.alt;
+    if (source.dataset.full) {
+        const full = new Image();
+        full.onload = () => { if (galleryImageIndex === shownIndex) image.src = full.src; };
+        full.src = source.dataset.full;
+    }
     document.getElementById('lightbox-cur').textContent = galleryImageIndex + 1;
 }
 function openGalleryImage(image) {
@@ -220,7 +218,7 @@ function resetPasswordFields() {
 // Minden belépés/regisztráció megnyitásakor alaphelyzet: a jelszó rejtve
 window.addEventListener('load', function () {
     resetPasswordFields();
-    if (window.app) {
+    if (typeof app !== 'undefined') {
         ['showUserLogin', 'showRegister', 'showHome', 'showForgotPassword'].forEach(function (fn) {
             if (typeof app[fn] !== 'function') return;
             var original = app[fn].bind(app);
@@ -230,6 +228,24 @@ window.addEventListener('load', function () {
                 return result;
             };
         });
+    }
+});
+
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.isComposing) {
+        const input = event.target.closest && event.target.closest('input');
+        const box = input && input.closest('.form-box, #booking-modal-form');
+        if (!box) return;
+        const submit = box.querySelector('#btn-submit-booking, .btn:not(.btn-outline)');
+        if (submit && !submit.disabled) {
+            event.preventDefault();
+            submit.click();
+        }
+    } else if (event.key === 'Escape' && typeof app !== 'undefined') {
+        const extraOverlay = document.querySelector('body > .booking-modal-overlay:not(#booking-modal-overlay)');
+        if (extraOverlay) { extraOverlay.querySelector('.booking-modal-close')?.click(); return; }
+        if (!document.getElementById('booking-modal-overlay').classList.contains('hidden')) app.closeBookingModal();
+        else if (!document.getElementById('review-popup-overlay').classList.contains('hidden')) app.closeReviewPopup();
     }
 });
 
@@ -249,7 +265,7 @@ window.addEventListener('load', function () {
     setTimeout(function () {
         banner.classList.remove('hidden');
         requestAnimationFrame(function () { banner.classList.add('show'); });
-    }, 2000);
+    }, 1200);
 });
 
 
@@ -333,9 +349,10 @@ const app = {
     },
     // A munkaidő összes 10 perces kezdési pontja, egyenként `state` jelöléssel:
     // 'free' = foglalható, 'busy' = foglalt/nem fér be, 'gap' = 10 perces lyukat hagyna.
-    gridSlots: function(date, duration) {
-        const sched = this.schedules.find(s => s.date === date && s.location === this.currentLocation);
-        const dayBookings = this.occupiedTimes.filter(b => b.date === date && b.location === this.currentLocation);
+    gridSlots: function(date, duration, location) {
+        const loc = location || this.currentLocation;
+        const sched = this.schedules.find(s => s.date === date && s.location === loc);
+        const dayBookings = this.occupiedTimes.filter(b => b.date === date && b.location === loc);
         if (!sched) return [];
         const startMin = this.toMin(sched.start);
         const endMin = this.toMin(sched.end);
@@ -559,6 +576,7 @@ const app = {
                             if (userData.status === 'approved') {
                                 this.activeUser = userData;
                                 this.myAppointmentsError = false;
+                                this.updateAuthUI();
                                 
                                 // Saját foglalások betöltése
                                 stopOwnBookings = db.collection("bookings")
@@ -609,6 +627,8 @@ const app = {
     toggleDrawer: function() {
         const drawer = document.getElementById('side-drawer');
         const overlay = document.getElementById('side-drawer-overlay');
+        // A régi oldalsó menü már nincs az oldalon — nincs mit nyitni/zárni
+        if (!drawer || !overlay) return;
 
         if (drawer.classList.contains('open')) {
             drawer.classList.remove('open');
@@ -715,12 +735,15 @@ const app = {
     logoutUser: function() {
         firebase.auth().signOut().then(() => {
             this.activeUser = null;
+            this.myAppointments = [];
+            this.updateAuthUI();
             this.renderHeroBookings();
-            // this.showNotification('Sikeres kijelentkezés!');
-            window.location.reload();
+            this.showHome();
+            this.scrollTop();
+            this.showNotification('Sikeresen kijelentkeztél.');
         }).catch((error) => {
             console.error("Kijelentkezési hiba:", error);
-            // this.showNotification('Hiba a kijelentkezéskor.', 'error');
+            this.showNotification('Hiba a kijelentkezéskor. Próbáld újra!', 'error');
         });
     },
 
@@ -759,10 +782,13 @@ const app = {
     },
 
     showHome: function() {
-        this.hideAllViews();
-        document.getElementById('view-home').classList.remove('hidden');
-
         const home = document.getElementById('view-home');
+        const wasHidden = home.classList.contains('hidden');
+        this.hideAllViews();
+        home.classList.remove('hidden');
+        this.updateAuthUI();
+        if (wasHidden) this.scrollTop();
+
         const booking   = document.getElementById('booking-section');
         const howSec    = document.getElementById('how-section');
         const statsSec  = document.getElementById('stats-section');
@@ -925,6 +951,7 @@ const app = {
         const exists = this.users.find(u => u.insta.toLowerCase() === insta.toLowerCase() || u.name.toLowerCase() === name.toLowerCase());
         if(exists) return this.showNotification('Ezzel a névvel vagy Instagram fiókkal már regisztráltak.', 'error');
 
+        this.setBusy('btn-register', true, 'Küldés…');
         firebase.auth().createUserWithEmailAndPassword(email, pass)
         .then((userCredential) => {
             const user = userCredential.user;
@@ -959,11 +986,12 @@ const app = {
             };
             const msg = messages[error.code] || 'Sikertelen regisztráció. Próbáld újra.';
             this.showNotification(msg, 'error');
-        });
+        })
+        .finally(() => this.setBusy('btn-register', false));
     },
 
     userLogin: function() {
-        const email = document.getElementById('login-email').value;
+        let email = document.getElementById('login-email').value.trim();
         const pass = document.getElementById('login-pass').value;
 
         if (!email || !pass) return this.showNotification('Töltsd ki a mezőket!', 'error');
@@ -985,34 +1013,40 @@ const app = {
 
                 if (userData.status === 'approved') {
                     this.activeUser = userData;
-                    // this.showNotification(`Sikeres belépés! Üdv, ${userData.name}`, 'success');
                     document.getElementById('login-email').value = '';
                     document.getElementById('login-pass').value = '';
-                    window.location.reload();
                     this.showHome();
-                    this.renderUserBookings();
                     this.renderHeroBookings();
-                    this.showPriceListPopup();
+                    this.showNotification(`Sikeres belépés! Üdv, ${userData.name}!`, 'success');
+                    return;
                 }
+                firebase.auth().signOut();
+                this.showNotification('Ez a fiók nem aktív. Írj nekünk Instagramon!', 'error');
             } else {
                 firebase.auth().signOut();
-                // this.showNotification('Nincs ilyen profil.', 'error');
+                this.showNotification('Nincs ilyen profil.', 'error');
             }
         })
         .catch((error) => {
             console.error("Login hiba:", error);
             // Csak a tényleges bejelentkezési hibákra írjunk hibás jelszót,
             // a belépés utáni renderelési hibák ne látszódjanak hibás belépésként
-            if (error && typeof error.code === 'string' && error.code.startsWith('auth/')) {
+            if (error && error.code === 'auth/network-request-failed') {
+                this.showNotification('Hálózati hiba. Ellenőrizd az internetkapcsolatod.', 'error');
+            } else if (error && typeof error.code === 'string' && error.code.startsWith('auth/')) {
                 this.showNotification('Hibás e-mail cím vagy jelszó.', 'error');
+            } else {
+                this.showNotification('A belépés nem sikerült. Próbáld újra!', 'error');
             }
-        });
+        })
+        .finally(() => this.setBusy('btn-user-login', false));
     },
 
     sendPasswordReset: function() {
         const email = document.getElementById('forgot-email').value.trim();
         if (!email) return this.showNotification('Add meg az e-mail címed!', 'error');
 
+        this.setBusy('btn-forgot', true, 'Küldés…');
         firebase.auth().sendPasswordResetEmail(email)
         .then(() => {
             this.showNotification('Visszaállító link elküldve! Ellenőrizd az emailedet. (Spam-et is)', 'success');
@@ -1022,7 +1056,8 @@ const app = {
         .catch((error) => {
             console.error("Reset hiba:", error);
             this.showNotification('Hiba történt. Ellenőrizd az e-mail címet!', 'error');
-        });
+        })
+        .finally(() => this.setBusy('btn-forgot', false));
     },
 
     addService: function() {
@@ -1757,7 +1792,8 @@ const app = {
         if(this.currentRating === 0) return this.showNotification('Kérlek adj meg egy csillagos értékelést!', 'error');
 
         if(!text) return this.showNotification('Kérlek írj egy rövid szöveges értékelést is!', 'error');
-        
+
+        this.setBusy('btn-submit-review', true, 'Küldés…');
         db.collection("reviews").add({
             appointmentId: this.reviewingSlotId,
             userName: this.activeUser.name,
@@ -1769,7 +1805,10 @@ const app = {
             this.showNotification('Köszönjük az értékelést!', 'success');
             this.reviewingSlotId = null;
             this.showHome();
-        });
+        }).catch(error => {
+            console.error('Értékelés mentése sikertelen:', error);
+            this.showNotification('Az értékelés küldése nem sikerült. Próbáld újra!', 'error');
+        }).finally(() => this.setBusy('btn-submit-review', false));
     },
 
     renderPublicReviews: function() {
@@ -1854,8 +1893,14 @@ const app = {
     },
 
     switchAdminTab: function(tab) {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(`tab-${tab}`).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+        });
+        const tabBtn = document.getElementById(`tab-${tab}`);
+        tabBtn.classList.add('active');
+        tabBtn.setAttribute('aria-selected', 'true');
+        if (tabBtn.scrollIntoView) tabBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         document.querySelectorAll('div[id^="admin-section-"]').forEach(div => div.classList.add('hidden'));
         document.getElementById(`admin-section-${tab}`).classList.remove('hidden');
         if(tab === 'bookings') this.renderAdminCalendar();
@@ -2226,6 +2271,7 @@ const app = {
         const dayList = document.getElementById('day-list');
 
         const bulkContainer = document.getElementById('bulk-message-container');
+        const isNewDay = this.currentSelectedDateStr !== dateStr;
         this.currentSelectedDateStr = dateStr;
 
         detailsContainer.classList.remove('hidden');
@@ -2256,7 +2302,7 @@ const app = {
             const slotDate = new Date(b.date);
             const past31 = new Date(b.date);
             past31.setDate(slotDate.getDate() - 31);
-            
+
             let recentBookingCount = 0;
             if (b.clientName) {
                 recentBookingCount = this.bookings.filter(x => {
@@ -2412,10 +2458,17 @@ sendBulkEmail: function() {
                     slotsDiv.appendChild(item);
                 });
 
-                header.onclick = () => {
-                    const isOpen = slotsDiv.style.display === 'flex';
-                    slotsDiv.style.display = isOpen ? 'none' : 'flex';
-                    header.style.background = isOpen ? '' : '#252525';
+                const toggle = () => {
+                    const isOpen = !slotsDiv.hidden;
+                    slotsDiv.hidden = isOpen;
+                    header.classList.toggle('is-open', !isOpen);
+                    header.setAttribute('aria-expanded', String(!isOpen));
+                };
+                header.onclick = toggle;
+                header.onkeydown = event => {
+                    if (event.target !== header || (event.key !== 'Enter' && event.key !== ' ')) return;
+                    event.preventDefault();
+                    toggle();
                 };
 
                 dayWrapper.appendChild(header);
@@ -2449,7 +2502,8 @@ sendBulkEmail: function() {
         const approvedList = document.getElementById('list-approved-users');
         if(approvedList) {
             approvedList.innerHTML = '';
-            const approvedUsers = this.users.filter(u => u.status === 'approved');
+            const approvedUsers = this.users.filter(u => u.status === 'approved')
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'hu'));
             if(document.getElementById('count-approved-users')) document.getElementById('count-approved-users').innerText = approvedUsers.length;
 
             const term = this.normalizeSearchText(this.userSearchTerm);
@@ -2534,8 +2588,6 @@ sendBulkEmail: function() {
 
 app.init();
 
-// Loading screen kezelése: pontosan 2 másodperc animáció + fade out
-document.body.classList.add('loading-active');
 
 
 /* =====================================================

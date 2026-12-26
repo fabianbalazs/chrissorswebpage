@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html lang="hu" class="preload-lock">
+<html lang="hu">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0b">
     <title>Chrissors - Fodrászat & Borbély</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="image" href="kepek/logof.webp" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" type="image/png" href="kepek/logo.webp">
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preload" as="image" href="kepek/opt/logo-700.webp" fetchpriority="high">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=Inter:wght@300..900&display=swap"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261226i">
+    <link rel="icon" type="image/webp" href="kepek/opt/logo-128.webp">
+    <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script defer src="js/script.js?v=20261226i"></script>
 </head>
 <body>
 
-    <div id="preloader">
-        <div class="preloader-glow" aria-hidden="true"></div>
-        <div class="preloader-logo">
-            <div class="preloader-logo-gold"></div>
-        </div>
-    </div>
 
     <div class="noise-overlay" aria-hidden="true"></div>
     <div class="ambient-glow ambient-glow--a" aria-hidden="true"></div>
@@ -33,13 +33,13 @@
             <span aria-hidden="true"></span><span aria-hidden="true"></span>
         </button>
         <div class="header-left">
-            <img src="kepek/logo.webp" alt="logo" class="logo" onclick="app.logoutUser()">
+            <img src="kepek/opt/logo-128.webp" alt="Chrissors – főoldal" class="logo" width="44" height="44" role="link" tabindex="0" onclick="app.goHome()" onkeydown="if(event.key==='Enter')app.goHome()">
             <span class="header-wordmark">CHRISSORS<span class="header-wordmark-dot">.</span></span>
         </div>
 
         <div class="header-navigation">
         <nav class="main-nav" id="main-navigation">
-            <a class="nav-link" onclick="app.showRegister()">Regisztráció</a>
+            <a class="nav-link nav-guest-only" onclick="app.showRegister()">Regisztráció</a>
             <a class="nav-link" onclick="smoothScrollTo('gallery-ribbon')">Galéria</a>
             <a class="nav-link" href="arak.html">Árlista</a>
             <a class="nav-link" onclick="smoothScrollTo('faq-section')">GY.I.K</a>
@@ -57,7 +57,7 @@
         <div class="nav-dropdown-panel" id="services-nav-panel">
             <div class="nav-mega">
                 <div class="nav-mega-grid">
-                    <a class="nav-mega-item" onclick="app.selectLocation('Fehérgyarmat'); smoothScrollTo('booking-section')">
+                    <a class="nav-mega-item" onclick="app.goToBooking('Fehérgyarmat')">
                         <span class="nav-mega-icon">
                             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 5l12 12M18 5L9.5 13.5M6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </span>
@@ -75,7 +75,7 @@
                             <span class="nav-mega-desc">Nézd meg a galériát</span>
                         </span>
                     </a>
-                    <a class="nav-mega-item" onclick="app.selectLocation('Debrecen'); smoothScrollTo('booking-section')">
+                    <a class="nav-mega-item" onclick="app.goToBooking('Debrecen')">
                         <span class="nav-mega-icon">
                             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                         </span>
@@ -84,7 +84,7 @@
                             <span class="nav-mega-desc">Teljes körű csomag</span>
                         </span>
                     </a>
-                    <a class="nav-mega-item" onclick="app.showUserLogin()">
+                    <a class="nav-mega-item" onclick="app.goToBooking()">
                         <span class="nav-mega-icon">
                             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 9h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                         </span>
@@ -123,7 +123,7 @@
                     </span>
                     <h4>Foglalj most<br>időpontot.</h4>
                     <p>Válassz helyszínt, szolgáltatást és időpontot — az egész nem tart tovább egy percnél.</p>
-                    <button type="button" class="btn nav-mega-promo-btn" onclick="closeServicesNav(); app.showUserLogin()">
+                    <button type="button" class="btn nav-mega-promo-btn" onclick="closeServicesNav(); app.goToBooking()">
                         <span class="cta-desktop-label">Ugrás a foglaláshoz →</span>
                         <span class="cta-mobile-label">Foglalj most</span>
                     </button>
@@ -288,7 +288,7 @@
             <button type="button" class="lightbox-nav lightbox-prev" aria-label="Előző kép">&#10094;</button>
             <div class="lightbox-content">
                 <button type="button" class="lightbox-close" aria-label="Bezárás" autofocus>&times;</button>
-                <img id="lightbox-img" src="" alt="">
+                <img id="lightbox-img" alt="" decoding="async">
                 <div class="lightbox-counter"><span id="lightbox-cur">1</span> / <span id="lightbox-total">18</span></div>
             </div>
             <button type="button" class="lightbox-nav lightbox-next" aria-label="Következő kép">&#10095;</button>
@@ -340,7 +340,7 @@
         </div>
 
         <div id="booking-section" class="container hidden">
-            <span class="eyebrow eyebrow--center">FOGLALÁS</span>
+            <span class="eyebrow eyebrow--center">Foglalás</span>
             <h2 class="section-title2">Válassz helyszínt és időpontot</h2>
 
             <div class="location-selector">
@@ -436,7 +436,7 @@
 
             <div style="display:flex; gap:10px;">
                 <button class="btn btn-outline" style="flex:1" onclick="app.showHome()">Mégsem</button>
-                <button class="btn" style="flex:2" onclick="app.submitReview()">Értékelés küldése</button>
+                <button id="btn-submit-review" class="btn" style="flex:2" onclick="app.submitReview()">Értékelés küldése</button>
             </div>
         </div>
     </div>
@@ -498,15 +498,15 @@
 
             <div class="form-group">
                 <label>Teljes Név</label>
-                <input type="text" id="reg-name" placeholder="Pl. Kovács Péter">
+                <input type="text" id="reg-name" placeholder="Pl. Kovács Péter" autocomplete="name">
             </div>
             <div class="form-group">
                 <label>E-mail cím</label>
-                <input type="email" id="reg-email" placeholder="Pl. pelda@email.com">
+                <input type="email" id="reg-email" placeholder="Pl. pelda@email.com" autocomplete="email" inputmode="email">
             </div>
             <div class="form-group">
                 <label>Telefonszám</label>
-                <input type="tel" id="reg-phone" placeholder="Pl. 06701234567">
+                <input type="tel" id="reg-phone" placeholder="Pl. 06701234567" autocomplete="tel">
             </div>
             <div class="form-group">
                 <label>Instagram Név (ha nincs, adj meg felhasználó nevet)</label>
@@ -515,7 +515,7 @@
             <div class="form-group">
                 <label>Jelszó</label>
                 <div class="password-wrap">
-                    <input type="password" id="reg-pass" placeholder="Jelszó megadása">
+                    <input type="password" id="reg-pass" placeholder="Jelszó megadása" autocomplete="new-password">
                     <button type="button" class="password-toggle" onclick="togglePassword(this)" aria-label="Jelszó megjelenítése">
                         <svg class="eye-open" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6"/></svg>
                         <svg class="eye-closed" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 6.1A9.9 9.9 0 0112 6c6.5 0 10 6 10 6a17 17 0 01-3.2 3.9M6.6 7.3A16.8 16.8 0 002 12s3.5 6.5 10 6.5c1.4 0 2.6-.3 3.7-.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -529,7 +529,7 @@
                 </label>
             </div>
 
-            <button class="btn" style="width:100%" onclick="app.submitRegistration()">Regisztráció Küldése</button>
+            <button id="btn-register" class="btn" style="width:100%" onclick="app.submitRegistration()">Regisztráció Küldése</button>
 
             <div class="form-links">
                 <span class="form-link" onclick="app.showUserLogin()">Van már fiókom</span>
@@ -549,12 +549,12 @@
 
             <div class="form-group">
                 <label>E-mail cím</label>
-                <input type="email" id="login-email" placeholder="E-mail cím">
+                <input type="email" id="login-email" placeholder="E-mail cím" autocomplete="email" inputmode="email">
             </div>
             <div class="form-group">
                 <label>Jelszó</label>
                 <div class="password-wrap">
-                    <input type="password" id="login-pass" placeholder="Jelszó">
+                    <input type="password" id="login-pass" placeholder="Jelszó" autocomplete="current-password">
                     <button type="button" class="password-toggle" onclick="togglePassword(this)" aria-label="Jelszó megjelenítése">
                         <svg class="eye-open" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6"/></svg>
                         <svg class="eye-closed" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.6 6.1A9.9 9.9 0 0112 6c6.5 0 10 6 10 6a17 17 0 01-3.2 3.9M6.6 7.3A16.8 16.8 0 002 12s3.5 6.5 10 6.5c1.4 0 2.6-.3 3.7-.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -562,7 +562,7 @@
                 </div>
             </div>
 
-            <button class="btn" style="width:100%" onclick="app.userLogin()">Belépés</button>
+            <button id="btn-user-login" class="btn" style="width:100%" onclick="app.userLogin()">Belépés</button>
 
             <div class="form-links">
                 <span class="form-link" onclick="app.showForgotPassword()">Elfelejtettem a jelszavam</span>
@@ -582,10 +582,10 @@
 
             <div class="form-group">
                 <label>E-mail cím</label>
-                <input type="email" id="forgot-email" placeholder="E-mail cím">
+                <input type="email" id="forgot-email" placeholder="E-mail cím" autocomplete="email" inputmode="email">
             </div>
 
-            <button class="btn" style="width:100%" onclick="app.sendPasswordReset()">Link küldése</button>
+            <button id="btn-forgot" class="btn" style="width:100%" onclick="app.sendPasswordReset()">Link küldése</button>
             <p class="back-link" onclick="app.showUserLogin()">Vissza a belépéshez</p>
         </div>
     </div>
@@ -596,7 +596,7 @@
             <button class="booking-modal-close" onclick="app.closeBookingModal()" aria-label="Bezárás">&times;</button>
 
             <div class="booking-modal-head">
-                <span class="eyebrow booking-modal-eyebrow" id="booking-modal-eyebrow">FOGLALÁS</span>
+                <span class="eyebrow booking-modal-eyebrow" id="booking-modal-eyebrow">Foglalás</span>
                 <h3 class="booking-modal-title" id="booking-modal-title">Válassz szolgáltatást</h3>
                 <p class="booking-modal-sub" id="booking-modal-sub"></p>
             </div>
@@ -825,6 +825,5 @@
         </div>
     </div>
 
-    <script src="js/script.js"></script>
 </body>
 </html>
