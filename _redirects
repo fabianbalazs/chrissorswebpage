@@ -1,0 +1,17 @@
+# Szép URL-ek (Netlify). A 200 = belső átírás, a cím a böngészőben marad.
+
+# Statikus oldalak
+/aszf                 /aszf.html          200
+/adatkezeles          /adatkezeles.html   200
+/impresszum           /impresszum.html    200
+/arak                 /arak.html          200
+/arlista              /arak.html          200
+
+# Az egyoldalas alkalmazás nézetei (index.html kezeli őket)
+/prioritycard         /index.html         200
+/bejelentkezes        /index.html         200
+/regisztracio         /index.html         200
+/elfelejtett-jelszo   /index.html         200
+/admin                /index.html         200
+/sikeres-foglalas     /index.html         200
+/ertekeles            /index.html         200
