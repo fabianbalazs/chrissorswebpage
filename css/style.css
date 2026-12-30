@@ -5413,9 +5413,23 @@ input[type="date"], input[type="time"] {
     max-width: 100%;
     box-sizing: border-box;
 }
+input[type="date"], input[type="time"] { text-align: center; }
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value {
-    text-align: left;
+    text-align: center;
     margin: 0;
     min-height: 1.2em;
+}
+/* Admin: 52px magas mezők – a kiválasztott érték függőlegesen is középen (iOS a tetejére tenné) */
+#view-dashboard .admin-form-grid input:is([type="date"], [type="time"]),
+#view-dashboard input.admin-input:is([type="date"], [type="time"]),
+#admin-sheet-overlay input:is([type="date"], [type="time"]) {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 50px;
+}
+#view-dashboard .admin-form-grid input:is([type="date"], [type="time"])::-webkit-date-and-time-value,
+#view-dashboard input.admin-input:is([type="date"], [type="time"])::-webkit-date-and-time-value,
+#admin-sheet-overlay input:is([type="date"], [type="time"])::-webkit-date-and-time-value {
+    line-height: 50px;
 }
