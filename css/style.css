@@ -5403,3 +5403,19 @@ footer::before,
 .nav-dropdown .nav-link--drop { align-self: stretch; }
 .hero-review-wrap { flex-basis: 100%; width: 100%; display: flex; justify-content: center; }
 @media (max-width: 420px) { .hero-review-stars { display: inline; font-size: 0.74rem; } }
+/* iOS Safari: a natív dátum/idő mezők saját minimális szélességgel kilógnak a rácsból.
+   appearance:none + block megjelenítés után tartják a 100%-os szélességet. */
+input[type="date"], input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+    min-height: 1.2em;
+}
