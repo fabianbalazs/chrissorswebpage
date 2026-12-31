@@ -1009,6 +1009,9 @@ const app = {
             stamps: Math.min(this.LOYALTY_SLOTS, int(r.stamps)),
             cards: int(r.cards),
             activatedAt: r.activatedAt || null,
+            cardStartedAt: r.cardStartedAt || (r.active === true ? (r.activatedAt || null) : null),
+            lastCardStartedAt: r.lastCardStartedAt || null,
+            lastCardEndedAt: r.lastCardEndedAt || null,
             history: Array.isArray(r.history) ? r.history.slice(-20) : []
         };
     },
@@ -1021,6 +1024,7 @@ const app = {
             if (l.active) return null;
             l.active = true;
             if (!l.activatedAt) l.activatedAt = atIso;
+            if (!l.cardStartedAt) l.cardStartedAt = atIso;
         } else if (action === 'deactivate') {
             if (!l.active) return null;
             l.active = false;
@@ -1031,9 +1035,15 @@ const app = {
             if (l.stamps <= 0) return null;
             l.stamps -= 1;
         } else if (action === 'restart') {
+            // 50% beváltva: a kártya lezárul. Új kártya nem jár automatikusan,
+            // csak ha a vendég (a kártya birtoklása alatt vagy azóta) újra teljesíti a feltételt.
             if (!l.active || l.stamps < max) return null;
             l.stamps = 0;
             l.cards += 1;
+            l.active = false;
+            l.lastCardStartedAt = l.cardStartedAt || l.activatedAt || null;
+            l.lastCardEndedAt = atIso;
+            l.cardStartedAt = null;
         } else {
             return null;
         }
@@ -1042,12 +1052,17 @@ const app = {
     },
 
     // Tiszta függvény: jogosultság. 2027.01.01-től 3 egymást követő hónapban havonta legalább 2 látogatás.
-    computeLoyaltyEligibility: function(bookings, now) {
+    // since (opcionális): új kártyánál csak az előző kártya kezdete utáni látogatások számítanak.
+    computeLoyaltyEligibility: function(bookings, now, since) {
         now = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
         const needPerMonth = 2, needMonths = 3;
-        const start = new Date(this.LOYALTY_START + 'T00:00:00');
+        const programStart = new Date(this.LOYALTY_START + 'T00:00:00');
+        const sinceDate = since ? new Date(since) : null;
+        const start = sinceDate && !isNaN(sinceDate) && sinceDate > programStart
+            ? new Date(sinceDate.getFullYear(), sinceDate.getMonth(), 1) : programStart;
+        const countFrom = start === programStart ? programStart : sinceDate;
         const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const result = { programStarted: now >= start, eligible: false, streak: 0, thisMonth: 0, needPerMonth, needMonths };
+        const result = { programStarted: now >= programStart, eligible: false, streak: 0, thisMonth: 0, needPerMonth, needMonths };
         if (!result.programStarted) return result;
 
         const cancelled = /^(cancel+ed|deleted|rejected|no_?show)$/i;
@@ -1059,7 +1074,7 @@ const app = {
             const e = /^\d{1,2}:\d{2}$/.test(String(b.end || ''))
                 ? new Date(`${b.date}T${String(b.end).padStart(5, '0')}:00`)
                 : new Date(s.getTime() + (Number(b.duration) || 0) * 60000);
-            if (isNaN(s) || s < start || e > now) return;
+            if (isNaN(s) || s < countFrom || e > now) return;
             counts.set(key(s), (counts.get(key(s)) || 0) + 1);
         });
 
@@ -1130,7 +1145,7 @@ const app = {
                 <div class="loyalty-rule">
                     <span class="loyalty-rule-num">04</span>
                     <h3>Újraindulás</h3>
-                    <p>Az 50%-os kedvezmény beváltása után új kártyát indítunk, így a hűséged folyamatosan jutalmazva marad. Mindkét szalonban érvényes: Fehérgyarmat és Debrecen.</p>
+                    <p>Az 50%-os kedvezmény beváltása után új kártyát indítunk (amennyiben teljesítetted a fent említett feltételeket a kártya birtoklás folyamán) így a hűséged folyamatosan jutalmazva marad. Érvényes helyszínek: Fehérgyarmat és Debrecen.</p>
                 </div>
             </div>
         </section>`;
@@ -1156,7 +1171,7 @@ const app = {
                     <div class="loyalty-card-top">${brand('Priority Card')}<span class="loyalty-tier-badge">VIP</span></div>
                     <div class="loyalty-card-mid">
                         <div class="loyalty-stamps">${this.loyaltyStampsHTML(0)}</div>
-                        <p class="loyalty-progress-text">10 aláírás · két jutalom · újraindul</p>
+                        <p class="loyalty-progress-text">10 aláírás · két jutalom</p>
                     </div>
                     <div class="loyalty-card-bottom"><div><span class="loyalty-label">Névre szóló</span><span class="loyalty-member">A te neved</span></div></div>
                 </div>
@@ -1178,7 +1193,8 @@ const app = {
         const l = this.normalizeLoyalty(this.activeUser.loyalty);
         const loading = !this.myAppointmentsLoaded && !this.myAppointmentsError;
         const s = this.computeLoyaltyStats(this.myAppointments || [], this.currentTime());
-        const el = this.computeLoyaltyEligibility(this.myAppointments || [], this.currentTime());
+        const renewing = !l.active && l.cards > 0;
+        const el = this.computeLoyaltyEligibility(this.myAppointments || [], this.currentTime(), renewing ? l.lastCardStartedAt : null);
 
         const card = `
             <div class="loyalty-card ${l.active ? 'is-active' : 'is-inactive'}" role="group" aria-label="Chrissors' Priority Card, ${l.active ? 'aktív' : 'inaktív'}">
@@ -1220,7 +1236,10 @@ const app = {
                        <span class="loyalty-next-meta">Onnantól minden látogatásod számít: 3 egymást követő hónapban havonta legalább 2 alkalom, és jár a kártya.</span>`
                     : el.eligible
                     ? `<strong class="loyalty-next-date">Megszerezted a jogosultságot</strong>
-                       <span class="loyalty-next-meta">Szólj Krisztiánnak a következő alkalommal, és aktiválja a kártyádat.</span>`
+                       <span class="loyalty-next-meta">Szólj Krisztiánnak a következő alkalommal, és aktiválja ${renewing ? 'az új' : 'a'} kártyádat.</span>`
+                    : renewing
+                    ? `<strong class="loyalty-next-date">Az előző kártyád lezárult</strong>
+                       <span class="loyalty-next-meta">Új kártya akkor jár, ha 3 egymást követő hónapban havonta legalább 2 alkalommal jársz nálam (a kártya birtoklása alatti látogatások is számítanak). Most: ${el.streak} / ${el.needMonths} hónap, ebben a hónapban ${loading ? '…' : el.thisMonth} / ${el.needPerMonth} látogatás.</span>`
                     : `<strong class="loyalty-next-date">${el.streak} / ${el.needMonths} hónap teljesítve</strong>
                        <div class="loyalty-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${el.needMonths}" aria-valuenow="${el.streak}"><span style="width:${pct}%"></span></div>
                        <span class="loyalty-next-meta">Ebben a hónapban: ${loading ? '…' : el.thisMonth} / ${el.needPerMonth} látogatás</span>`}
@@ -1278,12 +1297,14 @@ const app = {
         if (bk === 'loading') elig = 'Jogosultság számítása…';
         else if (bk === 'error') elig = 'A jogosultság nem számolható (foglalások nem tölthetők be).';
         else if (Array.isArray(bk)) {
-            const e = this.computeLoyaltyEligibility(bk, this.currentTime());
+            const renewing = !l.active && l.cards > 0;
+            const e = this.computeLoyaltyEligibility(bk, this.currentTime(), renewing ? l.lastCardStartedAt : null);
             elig = !e.programStarted ? 'A program 2027. január 1-től számol.'
-                : e.eligible ? '<strong>Jogosult</strong> a kártyára (3 egymást követő hónap, havi 2+ alkalom).'
+                : e.eligible ? (renewing ? '<strong>Jogosult új kártyára</strong> (az előző kártya kezdete óta 3 egymást követő hónap, havi 2+ alkalom).' : '<strong>Jogosult</strong> a kártyára (3 egymást követő hónap, havi 2+ alkalom).')
+                : renewing ? `Az előző kártya lezárult. Új kártyához: ${e.streak} / ${e.needMonths} hónap · ebben a hónapban ${e.thisMonth} / ${e.needPerMonth} alkalom.`
                 : `Jogosultság: ${e.streak} / ${e.needMonths} hónap · ebben a hónapban ${e.thisMonth} / ${e.needPerMonth} alkalom.`;
         }
-        const label = { activate: 'Aktiválva', deactivate: 'Deaktiválva', stamp: '+1 aláírás', unstamp: '−1 aláírás', restart: 'Új kártya' };
+        const label = { activate: 'Aktiválva', deactivate: 'Deaktiválva', stamp: '+1 aláírás', unstamp: '−1 aláírás', restart: 'Kártya lezárva (50%)' };
         const hist = l.history.slice(-4).reverse().map(h => {
             const d = new Date(h.at);
             const when = isNaN(d) ? '' : d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
@@ -1293,17 +1314,18 @@ const app = {
             ? `<p class="admin-loyalty-reward">${l.stamps}. alkalom: <strong>${this.LOYALTY_REWARDS[l.stamps]}</strong> jár.</p>` : '';
         let actions;
         if (!l.active) {
-            actions = `<button type="button" class="admin-act admin-act--primary" data-loy="activate">Kártya aktiválása</button>`;
+            actions = `<button type="button" class="admin-act admin-act--primary" data-loy="activate">${l.cards > 0 ? 'Új kártya aktiválása' : 'Kártya aktiválása'}</button>`;
         } else {
             actions = `<button type="button" class="admin-act" data-loy="unstamp" ${l.stamps ? '' : 'disabled'} aria-label="Egy aláírás visszavonása">−1</button>
                 ${l.stamps >= this.LOYALTY_SLOTS
-                    ? `<button type="button" class="admin-act admin-act--primary" data-loy="restart">50% beváltva, új kártya</button>`
+                    ? `<button type="button" class="admin-act admin-act--primary" data-loy="restart">50% beváltva, kártya lezárása</button>`
                     : `<button type="button" class="admin-act admin-act--primary" data-loy="stamp">+1 aláírás</button>`}
                 <button type="button" class="admin-act admin-act--danger" data-loy="deactivate">Deaktiválás</button>`;
         }
         return `<div class="admin-loyalty-panel">
             <div class="admin-loyalty-head">
                 <span class="admin-loyalty-pill ${l.active ? 'is-on' : ''}">${l.active ? 'Aktív' : 'Inaktív'}</span>
+                ${!l.active && l.cards > 0 ? `<span class="admin-loyalty-count">${l.cards} lezárt kártya</span>` : ''}
                 ${l.active ? `<span class="admin-loyalty-count">${l.stamps} / ${this.LOYALTY_SLOTS} aláírás · ${l.cards + 1}. kártya</span>` : ''}
             </div>
             <div class="admin-loyalty-stamps${l.active ? '' : ' is-off'}">${this.loyaltyStampsHTML(l.active ? l.stamps : 0, { noTags: true })}</div>
@@ -1316,9 +1338,9 @@ const app = {
 
     adminLoyaltyAction: async function(uid, action) {
         if (action === 'deactivate' && !confirm('Biztosan deaktiválod a kártyát? Az aláírások megmaradnak.')) return;
-        if (action === 'restart' && !confirm('Beváltotta az 50%-os kedvezményt? Új, üres kártya indul.')) return;
+        if (action === 'restart' && !confirm('Beváltotta az 50%-os kedvezményt? A kártya lezárul. Új kártyát akkor aktiválhatsz, ha a vendég ismét teljesíti a feltételt.')) return;
         const ref = db.collection('users').doc(uid);
-        const msg = { activate: 'Kártya aktiválva.', deactivate: 'Kártya deaktiválva.', stamp: 'Aláírás jóváírva.', unstamp: 'Aláírás visszavonva.', restart: 'Új kártya indult.' };
+        const msg = { activate: 'Kártya aktiválva.', deactivate: 'Kártya deaktiválva.', stamp: 'Aláírás jóváírva.', unstamp: 'Aláírás visszavonva.', restart: 'Kártya lezárva.' };
         try {
             let changed = false;
             await db.runTransaction(async tx => {
